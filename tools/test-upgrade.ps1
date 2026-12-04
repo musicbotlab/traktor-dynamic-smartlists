@@ -3,7 +3,8 @@ param([Parameter(Mandatory=$true)][string]$OriginalExe,[Parameter(Mandatory=$tru
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot
 [Reflection.Assembly]::LoadFile((Join-Path $repo 'build\TraktorDynamicPatcher.exe')) | Out-Null
-if((Get-FileHash -LiteralPath $PreviousPatcher).Hash -ne '216842491d8ac3a3d40dd9313ffbba1f4443ba738ac763ea92935ccfdb4d7425'){throw 'Supply the published v0.1.0 patcher.'}
+$supported=@('216842491d8ac3a3d40dd9313ffbba1f4443ba738ac763ea92935ccfdb4d7425','1be9fa9e009c3a628d61a4b828259756504fbb7ddf160cbd01c89043c8a95cc6')
+if((Get-FileHash -LiteralPath $PreviousPatcher).Hash -notin $supported){throw 'Supply the published v0.1.0 or v0.2.0 patcher.'}
 $previous=[Reflection.Assembly]::LoadFile((Resolve-Path -LiteralPath $PreviousPatcher).Path)
 $stream=$previous.GetManifestResourceStream('extension');$bytes=New-Object IO.MemoryStream
 try{$stream.CopyTo($bytes);$oldDll=$bytes.ToArray()}finally{$stream.Dispose();$bytes.Dispose()}

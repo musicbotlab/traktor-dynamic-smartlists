@@ -22,3 +22,25 @@ is absent. The release package was built from that source and its file operation
 tested. A fresh installation of the release package is awaiting user testing;
 the earlier native UI tests used the isolated profile variant of the same hooks.
 No production executable, collection, music or vendor DLL is distributed.
+
+
+v0.2.1 local test build - 4 December 2026
+Built from the published v0.2.0 tag c32034b. The v0.3 extra-field prototype
+was not used. TraktorNativeTokens.c, smartlist_master_models.inc and the EXE
+delta are byte-for-byte unchanged from v0.2.0.
+
+Changes: native Original / Current ButtonMenu overlay for checked Master BPM
+and Key rows; Genre retains the blank disabled field. The overlay selects the
+existing original/current model modes and existing stored tokens. Native menu
+construction, caption assignment and selection event offsets were checked
+against installed 4.5.1 build 21 code. No private root redirection.
+
+PASS: standalone patcher builds.
+Live UI, saved-list reopen and master-track changes are NOT tested in this
+version. User elected to test the patcher themselves and leave Traktor running.
+No working installation or collection was changed. Not publicly released.
+
+PASS (final package): all 13 patcher file-operation checks.
+PASS (final package): v0.2.0 detection, DLL-only upgrade, unchanged EXE/backup,
+removal after upgrade and removal with the previous DLL.
+Patcher SHA256: a3f7ea9bdcd81e845a7eb1f3fd12fb2444757ce8a26534fcde20007749784eca

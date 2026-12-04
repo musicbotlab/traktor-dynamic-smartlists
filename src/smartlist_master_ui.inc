@@ -32,28 +32,38 @@ static void masterRowLayout(void *row){
  int attr=rowAttribute(row);void *model=rowValue(row);int kind=model?nativeModelKind(model):-1;
  if(model!=r->valueModel){r->valueModel=model;r->wasMaster=false;}
  bool supported=(attr==4&&kind==1)||(attr==20&&kind==2)||attr==10;
- void *check=rowControl(row,9001),*blank=rowControl(row,9002);controlBool(check,12,supported);
+ void *check=rowControl(row,9001),*blank=rowControl(row,9002),*source=rowControl(row,9003);controlBool(check,12,supported);
  MasterModel*m=model?masterModel(model,false):0;bool checked=supported&&(attr==10?genreMaster(model):(m&&m->mode));
  if(check)((void(*)(void*,int))(base+0x1e02ea0))(check,checked?1:0);
- if(!supported){controlBool(blank,12,false);if(r->wasMaster){for(int i=0;i<4;i++)controlBool(rowControl(row,ids[i]),12,r->visible[i]);r->wasMaster=false;}if(m&&m->mode){m->mode=0;((void(*)(void*))modelOriginals[kind][4])(model);}return;}
+ if(!supported){int empty[4]={0};controlBool(source,12,false);controlRect(source,empty);controlBool(blank,12,false);if(r->wasMaster){for(int i=0;i<4;i++)controlBool(rowControl(row,ids[i]),12,r->visible[i]);r->wasMaster=false;}if(m&&m->mode){m->mode=0;((void(*)(void*))modelOriginals[kind][4])(model);}return;}
  int left=r->rect[0][0],right=r->rect[0][2]>r->rect[1][2]?r->rect[0][2]:r->rect[1][2];
  const int masterWidth=80;
  int edge=right-masterWidth;if(edge<left+50)edge=left+50;
  for(int i=0;i<2;i++){int rect[4];memcpy(rect,r->rect[i],16);if(rect[0]>edge)rect[0]-=masterWidth;rect[2]-=masterWidth;if(rect[2]<rect[0]+10)rect[2]=rect[0]+10;controlRect(rowControl(row,ids[i]),rect);}
  int checkbox[4]={edge+8,r->rect[0][1],right,r->rect[0][3]};controlRect(check,checkbox);
- int overlay[4]={left,r->rect[0][1],edge,r->rect[0][3]};if(!checked)memset(overlay,0,sizeof(overlay));controlRect(blank,overlay);
- if(blank){*((unsigned char*)blank+0x55e)=1;*((unsigned char*)blank+0x55f)=1;controlBool(blank,11,false);controlBool(blank,12,checked);}
+ bool chooseSource=checked&&(attr==4||attr==20);
+ int overlay[4]={left,r->rect[0][1],edge,r->rect[0][3]},empty[4]={0};
+ controlRect(blank,checked&&!chooseSource?overlay:empty);controlRect(source,chooseSource?overlay:empty);
+ controlBool(source,12,chooseSource);
+ if(chooseSource&&source){((void(*)(void*,int))(base+0x1e02ea0))(source,m->mode==4||m->mode==5?1:0);Str caption=strview(m->mode==4||m->mode==5?"Current":"Original");((void(*)(void*,Str*))(base+0x1e04dc0))(source,&caption);}
+ if(blank){*((unsigned char*)blank+0x55e)=1;*((unsigned char*)blank+0x55f)=1;controlBool(blank,11,false);controlBool(blank,12,checked&&!chooseSource);}
  // Disabling ButtonMenu changes its selected-item state. Preserve the native
- // control untouched and hide it beneath the disabled blank field instead.
+ // control untouched and hide it beneath our separate overlay instead.
  if(checked&&!r->wasMaster)for(int i=0;i<4;i++){void*c=rowControl(row,ids[i]);r->visible[i]=c&&*((unsigned char*)c+0x95);}
  if(checked)for(int i=0;i<4;i++){void*c=rowControl(row,ids[i]);int empty[4]={0};controlBool(c,12,false);controlRect(c,empty);}
  else if(r->wasMaster)for(int i=0;i<4;i++)controlBool(rowControl(row,ids[i]),12,r->visible[i]);
  r->wasMaster=checked;
 }
 static unsigned char masterRowEvent(void *listener,int id,int kind,void *value){
- MasterRow*r=listener;if(id!=9001||kind!=0x186a1||!r->row)return 0;
+ MasterRow*r=listener;if((id!=9001&&id!=9003)||kind!=0x186a1||!r->row)return 0;
  void *model=rowValue(r->row);int attr=rowAttribute(r->row);if(!model)return 0;
  int mk=nativeModelKind(model);if(!((attr==4&&mk==1)||(attr==20&&mk==2)||attr==10))return 0;
+ if(id==9003){
+  if(attr==10||!value)return 0;MasterModel*m=masterModel(model,false);if(!m||!m->mode)return 0;
+  int selection=integer((uintptr_t)value+0x10);if(selection<0||selection>1)return 0;
+  m->mode=selection?(attr==4?4:5):(attr==4?1:2);
+  ((void(*)(void*))(base+0x594d00))((char*)model+0x518);masterRowLayout(r->row);return 1;
+ }
  if(attr==10){Str s=strview(genreMaster(model)?"":"[GENRE]");Var v={0};memcpy(&v,&s,32);v.tag=3;((void(*)(void*,Var*))(*(uintptr_t**)model)[7])(model,&v);masterRowLayout(r->row);return 1;}
  MasterModel*m=masterModel(model,true);if(!m)return 0;
  if(m->mode){m->mode=0;if(mk==0){Str empty=strview("");Var v={0};memcpy(&v,&empty,32);v.tag=3;((void(*)(void*,Var*))modelOriginals[mk][7])(model,&v);}}
@@ -70,11 +80,16 @@ static bool appendMasterControl(void *row,const unsigned char *bytes,size_t len)
 static bool masterRowLoad(void *row,void *reader){
  bool loaded=originalRowLoad(row,reader);if(!loaded)return false;
  if(!masterRow(row,true))return true;
- appendMasterControl(row,masterControl0,sizeof(masterControl0));appendMasterControl(row,masterControl1,sizeof(masterControl1));return true;
+ appendMasterControl(row,masterControl0,sizeof(masterControl0));appendMasterControl(row,masterControl1,sizeof(masterControl1));appendMasterControl(row,masterControl2,sizeof(masterControl2));return true;
 }
 static void *masterRowCtor(void *row,void *vm,void *provider){
  void*result=originalRowCtor(row,vm,provider);MasterRow*r=masterRow(row,false);
- if(r){static void*events[]={masterRowEvent};r->vt=events;void*c=rowControl(row,9001);if(c){((void(*)(void*,void*))(*(uintptr_t**)c)[0xe8/8])(c,r);r->attached=true;}masterRowLayout(row);}return result;
+ if(r){static void*events[]={masterRowEvent};r->vt=events;void*c=rowControl(row,9001);if(c){((void(*)(void*,void*))(*(uintptr_t**)c)[0xe8/8])(c,r);r->attached=true;}
+  c=rowControl(row,9003);if(c){
+   void*menu=(char*)c+0x1e0;((void(*)(void*,int))(*(uintptr_t**)menu)[5])(menu,9003);
+   const char*labels[]={"Original","Current"};for(int i=0;i<2;i++){int index=((int(*)(void*))(base+0x1e0d510))(menu);((bool(*)(void*,int,const char*,void*))(base+0x1e19420))(menu,index,labels[i],0);}
+   ((void(*)(void*,void*))(*(uintptr_t**)c)[0xe8/8])(c,r);
+  }masterRowLayout(row);}return result;
 }
 static void *masterRowDestroy(void *row,int flags){MasterRow*r=masterRow(row,false);void*result=originalRowDestroy(row,flags);if(r)memset(r,0,sizeof(*r));return result;}
 static bool installMasterRows(void){

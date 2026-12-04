@@ -6,6 +6,8 @@ An unofficial, experimental extension for **Traktor Pro 4.5.1 build 21 on Window
 
 ## Download
 
+**v0.2.1 is a local test build; the public download below remains v0.2.0.** The Original / Current dropdown described here awaits live testing.
+
 **[Download TraktorDynamicPatcher.exe](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/download/v0.2.0/TraktorDynamicPatcher.exe)** · [Release notes and checksum](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/tag/v0.2.0)
 
 You only need that one EXE. No source files, JSON files, separate DLL download or build tools are needed.
@@ -39,7 +41,7 @@ Your normal collection, settings and root folder are used. The patcher saves the
 | Key | is matching | Checked |
 | Genre (optional) | is | Checked |
 
-Checking Master blanks and disables that row's value field. Uncheck it to return to normal fixed-value editing. The shorter Master label leaves more space for values such as longer genre names. Existing token-based lists continue working; you do not need to recreate them.
+For BPM and Key, checking **Master** replaces the value field with an **Original / Current** dropdown. **Original** is the default and uses the track's stored metadata. **Current** uses the deck's playing BPM or adjusted key. Genre keeps a blank, disabled value field. Uncheck Master to return to normal fixed-value editing. The shorter Master label leaves more space for values such as longer genre names. Existing token-based lists continue working; you do not need to recreate them.
 
 Start with BPM and Key. Genre can make the results much narrower, particularly if your collection uses inconsistent genre tags.
 
@@ -51,7 +53,7 @@ The clock being master on its own does not supply track metadata. If there is no
 
 ### Existing token-based lists
 
-The checkboxes save `[BPM]`, `[KEY]` and `[GENRE]` internally. Existing lists using these tokens, or the two CURRENT variants below, remain supported. You no longer need to type tokens to create a standard dynamic list. The checkbox creates the original-track variant; it does not provide a new selector for CURRENT variants. An existing CURRENT rule stays unchanged when reopened with Master checked, until you switch it off and back on.
+The Master controls save the tokens below internally. Existing token-based lists remain supported and reopen with their Original or Current choice selected. No tokens need to be typed manually.
 
 | Token | Value from the master track |
 | --- | --- |
@@ -63,14 +65,14 @@ The checkboxes save `[BPM]`, `[KEY]` and `[GENRE]` internally. Existing lists us
 
 `[BPM]` and `[KEY]` are useful defaults because candidate tracks are compared using their collection metadata. Traktor's existing operators perform the matching; there is no extra rounding setting to configure.
 
-## Update from v0.1.0
+## Update from v0.1.0 or v0.2.0
 
 1. Close Traktor.
 2. Run the new patcher as administrator and select the same installation folder.
 3. Click **Check installation → Update patch**.
-4. Open Traktor normally. Your existing dynamic lists now show Master checkboxes.
+4. Open Traktor normally. Your existing dynamic lists now show the updated Master controls.
 
-The patcher recognises the published v0.1.0 extension and updates its DLL. It keeps the patched executable and original executable backup. Unknown DLLs are left unchanged. **Remove patch** remains available for reversal.
+The patcher recognises the published v0.1.0 and v0.2.0 extensions and updates its DLL. It keeps the patched executable and original executable backup. Unknown DLLs are left unchanged. **Remove patch** remains available for reversal.
 
 ## Remove the extension
 
@@ -88,9 +90,9 @@ Remove restores the original executable and removes the extension DLL. Your coll
 | Access to a Program Files path is denied | Close the patcher and run it as administrator. |
 | Unsupported executable or version | This release requires the exact unmodified 4.5.1 build 21 executable. Do not bypass the check. |
 | Cannot apply because Traktor is running | Close all Traktor instances, including other Windows sessions. |
-| No Master checkbox beside BPM, Key or Genre | Confirm you applied v0.2.0 to the installation your shortcut launches, then restart Traktor. The normal Key dropdown is expected when Master is unchecked. |
+| No Master checkbox beside BPM, Key or Genre | Confirm you applied v0.2.1 to the installation your shortcut launches, then restart Traktor. The normal Key dropdown is expected when Master is unchecked. |
 | Recommendation List is empty | Make a loaded track's deck master. Check its BPM/key/genre metadata. Try removing the optional Genre condition. |
-| Results use the original BPM despite a tempo change | This is the default. Previously saved `[CURRENT_BPM]` rules remain supported, but the checkbox creates the original-BPM rule. |
+| Results use the original BPM despite a tempo change | Choose **Current** beside BPM with Master checked to use the playing tempo. **Original** uses the stored track BPM. |
 
 ## Project and development
 
