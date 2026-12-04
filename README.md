@@ -1,5 +1,7 @@
 # Traktor Dynamic Smart Lists
 
+**Local v0.3.1-test prototype:** adds Artist, Title, Release/Album, Label and Remixer Master checkboxes using the v0.2.2 owned-string fix. This build awaits live playback/editor testing. Public v0.2.2 remains unchanged.
+
 Build a Recommendation List that follows the master track automatically. Tick **Master** beside BPM, Key or Genre in Traktor's Smartlist editor, with its familiar tempo and harmonic matching operators. Leave Master unchecked to use the normal numeric entry, Key dropdown or genre input.
 
 An unofficial, experimental extension for **Traktor Pro 4.5.1 build 21 on Windows x64**. The patcher checks the exact executable before making changes. Other versions and macOS are unsupported.

@@ -28,11 +28,20 @@ static const char *chars(const Str*s) {return s->cap>15?s->ptr:s->small;}
 static void initExpr(Expr*e) {memset(e,0,sizeof(*e));e->attr=1;e->op=7;((Str*)&e->value)->cap=15;e->value.tag=3;}
 static void destroyExpr(Expr*e) {((void(*)(Expr*))(base+0x8299f0))(e);}
 static bool parse(const char*s,Expr*e) {Str t=strview(s);initExpr(e);return ((Parse)(base+0xd003a0))(&t,e,0,0,0);}
+typedef struct {int attr,token;const char*property,*name;} MasterTextField;
+static const MasterTextField extraMasterFields[]={
+ {2,6,"content.artist","[ARTIST]"},{18,7,"content.title","[TITLE]"},
+ {16,8,"content.album","[ALBUM]"},{13,9,"content.label","[LABEL]"},
+ {17,10,"content.remixer","[REMIXER]"}
+};
+#define EXTRA_MASTER_FIELDS 5
+static const char*tokenName(int t){const char*old[]={"","[BPM]","[KEY]","[GENRE]","[CURRENT_BPM]","[CURRENT_KEY]"};if(t>=0&&t<=5)return old[t];for(int i=0;i<EXTRA_MASTER_FIELDS;i++)if(extraMasterFields[i].token==t)return extraMasterFields[i].name;return "";}
+static int masterFieldToken(int attr){if(attr==4)return 1;if(attr==20)return 2;if(attr==10)return 3;for(int i=0;i<EXTRA_MASTER_FIELDS;i++)if(extraMasterFields[i].attr==attr)return extraMasterFields[i].token;return 0;}
+
 static int token(const Str *s) {const char *p=chars(s);if(s->len<5||s->len>13)return 0;
- const char* names[]={"[BPM]","[KEY]","[GENRE]","[CURRENT_BPM]","[CURRENT_KEY]"};
- for(int i=0;i<5;i++)if(s->len==strlen(names[i])&&!_strnicmp(p,names[i],s->len))return i+1;return 0;}
+ for(int t=1;t<=5+EXTRA_MASTER_FIELDS;t++){const char*name=tokenName(t);if(s->len==strlen(name)&&!_strnicmp(p,name,s->len))return t;}return 0;}
 static bool valueHook(Var*out,int attr,Str*s) {int t=token(s);if(!t){if((attr==bpmAttr||attr==20)&&s->len&&chars(s)[0]=='[')return false;return originalValue(out,attr,s);}
- if(!((attr==bpmAttr&&(t==1||t==4))||(attr==20&&(t==2||t==5))||(attr==genreAttr&&t==3)))return false;
+ if(!((attr==bpmAttr&&(t==1||t==4))||(attr==20&&(t==2||t==5))||(masterFieldToken(attr)==t&&t!=1&&t!=2)))return false;
  ((void(*)(Var*,Str*))(base+0xca26f0))(out,s);return true;}
 static void absoluteJump(unsigned char *at,void *to) {at[0]=0xff;at[1]=0x25;memset(at+2,0,4);memcpy(at+6,&to,8);}
 static void* hook(uintptr_t rva,int length,void*fn) {
@@ -59,8 +68,8 @@ __declspec(dllexport) DWORD WINAPI RunTests(void*unused) {
  for(int i=0;i<6;i++){logline(cases[i]);bool ok=parse(cases[i],&e);if(!ok)failures++;logline(ok?"PARSE PASS":"PARSE FAIL");dump(&e);destroyExpr(&e);}
  logline("Parser token hook active in isolated process. Editor/evaluation hooks NOT active.");CloseHandle(logFile);return 0;
 }
-typedef struct {bool valid;int track,source,key,currentKey;float bpm,currentBpm;char genre[4097];} Context;
-static uintptr_t bindings[4][5],sourceBinding,clockBinding;
+typedef struct {bool valid;int track,source,key,currentKey;float bpm,currentBpm;char genre[4097];char text[EXTRA_MASTER_FIELDS][4097];} Context;
+static uintptr_t bindings[4][5+EXTRA_MASTER_FIELDS],sourceBinding,clockBinding;
 static int bindingCount=-1;
 static bool readmem(uintptr_t at,void*out,size_t size){SIZE_T got=0;return ReadProcessMemory(GetCurrentProcess(),(void*)at,out,size,&got)&&got==size;}
 static uintptr_t ptr(uintptr_t at){uintptr_t v=0;readmem(at,&v,8);return v;}
@@ -70,9 +79,14 @@ static void findBindings(void){unsigned char *vars=(void*)(base+0x227bf000);int 
  for(int i=0;i<count;i++){unsigned char*row=vars+4096+i*256;if(*(int*)(row+20)!=1)continue;const char*name=(char*)row+24;
   if(!strcmp(name,"app.traktor.masterclock.source_id"))sourceBinding=*(uintptr_t*)(row+8);
   if(!strcmp(name,"app.traktor.masterclock.tempo"))clockBinding=*(uintptr_t*)(row+8);
-  for(int d=0;d<4;d++)for(int f=0;f<5;f++){char expected[128];snprintf(expected,sizeof(expected),"app.traktor.decks.%d.%s",d+1,fields[f]);if(!strcmp(name,expected))bindings[d][f]=*(uintptr_t*)(row+8);}
+  for(int d=0;d<4;d++)for(int f=0;f<5+EXTRA_MASTER_FIELDS;f++){char expected[128];snprintf(expected,sizeof(expected),"app.traktor.decks.%d.%s",d+1,f<5?fields[f]:extraMasterFields[f-5].property);if(!strcmp(name,expected))bindings[d][f]=*(uintptr_t*)(row+8);}
  }}
 static bool control(uintptr_t binding,void*out){uintptr_t backend=ptr(binding+0x148);int id=integer(binding+0x150);if(!backend||id<0||id>32||ptr(ptr(backend)+0x110)!=base+0xd1ff40)return false;return readmem(ptr(backend+0x180)+id*12+4,out,4);}
+static bool readTextBinding(uintptr_t binding,char*out,size_t size){
+ if(!binding||ptr(ptr(binding)+14*8)!=base+0x6bc760)return false;
+ Str value;if(!readmem(binding+0x1d8,&value,sizeof(value))||value.len>=size||value.cap<value.len)return false;
+ if(!readmem(value.cap>15?(uintptr_t)value.ptr:binding+0x1d8,out,value.len))return false;out[value.len]=0;return true;
+}
 static Context snapshot(void){findBindings();Context c={0};c.source=-1;if(!control(sourceBinding,&c.source)||!control(clockBinding,&c.currentBpm)||c.source<0||c.source>3)return c;
  uintptr_t*b=bindings[c.source];for(int i=0;i<5;i++)if(!b[i])return c;
  c.track=integer(b[0]+0x140);if(c.track<=0)return c;
@@ -80,8 +94,11 @@ static Context snapshot(void){findBindings();Context c={0};c.source=-1;if(!contr
  if(!readmem(b[1]+0x184,&c.bpm,4)||!readmem(b[2]+0x184,&c.key,4)||!readmem(b[3]+0x184,&c.currentKey,4))return c;
  Str genre;if(!readmem(b[4]+0x1d8,&genre,sizeof(genre))||genre.len>4096)return c;
  if(!readmem(genre.cap>15?(uintptr_t)genre.ptr:b[4]+0x1d8,c.genre,genre.len))return c;
- c.genre[genre.len]=0;int source=-1;if(!control(sourceBinding,&source)||source!=c.source||c.track!=integer(b[0]+0x140))return c;
+ c.genre[genre.len]=0;
+ for(int i=0;i<EXTRA_MASTER_FIELDS;i++)readTextBinding(b[5+i],c.text[i],sizeof(c.text[i]));
+ int source=-1;if(!control(sourceBinding,&source)||source!=c.source||c.track!=integer(b[0]+0x140))return c;
  c.valid=true;return c;}
+static const char*contextText(const Context*c,int t){if(t==3)return c->genre;for(int i=0;i<EXTRA_MASTER_FIELDS;i++)if(extraMasterFields[i].token==t)return c->text[i];return "";}
 static void replaceFloat(Var*v,float f){((void(*)(Var*))(base+0x82e960))(v);memcpy(v->data,&f,4);v->tag=2;}
 static void replaceKey(Var*v,int k){((void(*)(Var*))(base+0x82e960))(v);memcpy(v->data,&k,4);memcpy(v->data+4,&k,4);v->tag=5;}
 static int scan(Expr*e){int count=0;for(int i=0;e&&i<512;i++,e=e->hasNext?e->next:0){if(e->value.tag==3){int t=token((Str*)&e->value);if(t)count++;}}return count;}
@@ -96,7 +113,7 @@ static bool resolveTree(Expr*e,Context*c){int i=0;for(;e&&i<512;i++,e=e->hasNext
   if(t){if(!c->valid)return false;
    if(t==1||t==4){float f=t==1?c->bpm:c->currentBpm;if(e->attr!=bpmAttr||!isfinite(f)||f<=0)return false;replaceFloat(&e->value,f);}
    else if(t==2||t==5){int k=t==2?c->key:c->currentKey;if(e->attr!=20||k<0||k>23)return false;replaceKey(&e->value,k);}
-   else {if(e->attr!=genreAttr||!c->genre[0])return false;replaceStringCopy(&e->value,c->genre);}
+   else {const char*text=contextText(c,t);if(masterFieldToken(e->attr)!=t||!text[0])return false;replaceStringCopy(&e->value,text);}
   }else if(e->attr==bpmAttr){if(s->len==0||s->len>40)return false;char number[41];memcpy(number,chars(s),s->len);number[s->len]=0;char *end;float f=strtof(number,&end);if(end==number||*end||!isfinite(f))return false;replaceFloat(&e->value,f);}
   else if(e->attr==20){Str copy=*s;char val[100];if(copy.len>=sizeof(val)||!copy.len)return false;memcpy(val,chars(s),s->len);val[s->len]=0;Str literal=strview(val);if(!originalValue(&e->value,e->attr,&literal))return false;}
  }return e==0;}
@@ -107,7 +124,7 @@ static void keysHook(void*db,Expr*e,void*cb){runQuery(originalKeys,db,e,cb);}
 static int countHook(void*db,Expr*e){Expr copy;((void*(*)(Expr*,Expr*))(base+0x827600))(&copy,e);Context c=snapshot();int n=resolveTree(&copy,&c)?originalCount(db,&copy):0;destroyExpr(&copy);return n;}
 typedef struct {void*manager;Str path;Context previous;bool used;} Watched;
 static Watched watched[32];static bool refreshing;static UINT_PTR timer;
-static bool sameContext(Context*a,Context*b){return a->valid==b->valid&&a->track==b->track&&a->source==b->source&&a->key==b->key&&a->currentKey==b->currentKey&&a->bpm==b->bpm&&a->currentBpm==b->currentBpm&&!strcmp(a->genre,b->genre);}
+static bool sameContext(Context*a,Context*b){if(!(a->valid==b->valid&&a->track==b->track&&a->source==b->source&&a->key==b->key&&a->currentKey==b->currentKey&&a->bpm==b->bpm&&a->currentBpm==b->currentBpm&&!strcmp(a->genre,b->genre)))return false;for(int i=0;i<EXTRA_MASTER_FIELDS;i++)if(strcmp(a->text[i],b->text[i]))return false;return true;}
 static bool dynamicPath(void*manager,Str*path){void*item=0;((void*(*)(void*,void**,Str*))(base+0x84c6c0))(manager,&item,path);void*smart=item?((void*(*)(void*,int,void*,void*,int))(base+0x2a339ee))(item,0,(void*)(base+0x21b72260),(void*)(base+0x21b72290),0):0;bool result=smart&&scan((Expr*)((char*)smart+0x168))>0;if(item)((void(*)(void*))(base+0xcef510))(item);return result;}
 static void CALLBACK refreshTimer(HWND hwnd,UINT msg,UINT_PTR id,DWORD tick){if(refreshing)return;refreshing=true;Context now=snapshot();for(int i=0;i<32;i++){Watched*w=&watched[i];if(!w->used||sameContext(&w->previous,&now))continue;w->previous=now;if(dynamicPath(w->manager,&w->path))originalRefresh(w->manager,&w->path);}refreshing=false;}
 static void refreshHook(void*manager,Str*path){
@@ -196,5 +213,6 @@ __declspec(dllexport) DWORD WINAPI Install(void*unused){
 }
 #ifdef GENRE_OWNERSHIP_TESTS
 #include "../tools/native_genre_ownership.inc"
+#include "../tools/native_master_text_tests.inc"
 #endif
 BOOL WINAPI DllMain(HINSTANCE h,DWORD reason,void*reserved) {if(reason==DLL_PROCESS_ATTACH){module=h;DisableThreadLibraryCalls(h);}return TRUE;}

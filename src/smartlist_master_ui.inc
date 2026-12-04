@@ -2,7 +2,7 @@
 typedef struct {void **vt;int unused,status;const unsigned char *bytes;size_t len,pos;} MasterInput;
 static intptr_t masterRead(MasterInput*i,void*out,size_t n){size_t left=i->len-i->pos;if(n>left){n=left;i->status=3;}memcpy(out,i->bytes+i->pos,n);i->pos+=n;return n;}
 static intptr_t masterNop(void *a,...){return 0;}
-typedef struct {void **vt;void *row;int rect[4][4];bool haveRects,attached,wasMaster,visible[4];void *valueModel;} MasterRow;
+typedef struct {void **vt;void *row;int rect[4][4];bool haveRects,attached,wasMaster,visible[4];void *valueModel;int attribute;} MasterRow;
 static MasterRow masterRows[128];
 static void *(*originalRowCtor)(void*,void*,void*);
 static void *(*originalRowDestroy)(void*,int);
@@ -22,7 +22,7 @@ static int rowAttribute(void *row){
  return integer(ptr(begin+choice.index*0x68+0x48)+8);
 }
 static void *rowValue(void *row){uintptr_t vm=ptr((uintptr_t)row+0x298);return vm?((void*(*)(void*))(base+0xcc13e0))((void*)vm):0;}
-static bool genreMaster(void *model){Var v={0};v.tag=-1;bool ok=((bool(*)(void*,Var*))(*(uintptr_t**)model)[8])(model,&v);bool dynamic=ok&&v.tag==3&&token((Str*)&v)==3;((void(*)(Var*))(base+0x82e960))(&v);return dynamic;}
+static bool textMaster(void *model,int attr){Var v={0};v.tag=-1;bool ok=((bool(*)(void*,Var*))(*(uintptr_t**)model)[8])(model,&v);bool dynamic=ok&&v.tag==3&&token((Str*)&v)==masterFieldToken(attr);((void(*)(Var*))(base+0x82e960))(&v);return dynamic;}
 static void masterRowLayout(void *row){
  MasterRow*r=masterRow(row,false);int ids[]={3,4,6,5};
  if(r&&r->haveRects)for(int i=0;i<4;i++)controlRect(rowControl(row,ids[i]),r->rect[i]);
@@ -31,9 +31,12 @@ static void masterRowLayout(void *row){
  for(int i=0;i<4;i++){void*c=rowControl(row,ids[i]);if(c)memcpy(r->rect[i],(char*)c+0x48,16);}r->haveRects=true;
  int attr=rowAttribute(row);void *model=rowValue(row);int kind=model?nativeModelKind(model):-1;
  if(model!=r->valueModel){r->valueModel=model;r->wasMaster=false;}
- bool supported=(attr==4&&kind==1)||(attr==20&&kind==2)||attr==10;
+ bool supported=(attr==4&&kind==1)||(attr==20&&kind==2)||(kind==0&&masterFieldToken(attr)>=3);
  void *check=rowControl(row,9001),*blank=rowControl(row,9002),*source=rowControl(row,9003);controlBool(check,12,supported);
- MasterModel*m=model?masterModel(model,false):0;bool checked=supported&&(attr==10?genreMaster(model):(m&&m->mode));
+ MasterModel*m=model?masterModel(model,false):0;
+ // A checked text rule follows a change to another supported text field.
+ if(r->attribute&&r->attribute!=attr&&kind==0&&m&&m->mode>=3&&masterFieldToken(attr)>=3)m->mode=masterFieldToken(attr);
+ r->attribute=attr;bool checked=supported&&(kind==0?textMaster(model,attr):(m&&m->mode));
  if(check)((void(*)(void*,int))(base+0x1e02ea0))(check,checked?1:0);
  if(!supported){int empty[4]={0};controlBool(source,12,false);controlRect(source,empty);controlBool(blank,12,false);if(r->wasMaster){for(int i=0;i<4;i++)controlBool(rowControl(row,ids[i]),12,r->visible[i]);r->wasMaster=false;}if(m&&m->mode){m->mode=0;((void(*)(void*))modelOriginals[kind][4])(model);}return;}
  int left=r->rect[0][0],right=r->rect[0][2]>r->rect[1][2]?r->rect[0][2]:r->rect[1][2];
@@ -59,14 +62,14 @@ static void masterRowLayout(void *row){
 static unsigned char masterRowEvent(void *listener,int id,int kind,void *value){
  MasterRow*r=listener;if((id!=9001&&id!=9003)||kind!=0x186a1||!r->row)return 0;
  void *model=rowValue(r->row);int attr=rowAttribute(r->row);if(!model)return 0;
- int mk=nativeModelKind(model);if(!((attr==4&&mk==1)||(attr==20&&mk==2)||attr==10))return 0;
+ int mk=nativeModelKind(model);if(!((attr==4&&mk==1)||(attr==20&&mk==2)||(mk==0&&masterFieldToken(attr)>=3)))return 0;
  if(id==9003){
-  if(attr==10||!value)return 0;MasterModel*m=masterModel(model,false);if(!m||!m->mode)return 0;
+  if((attr!=4&&attr!=20)||!value)return 0;MasterModel*m=masterModel(model,false);if(!m||!m->mode)return 0;
   int selection=integer((uintptr_t)value+0x10);if(selection<0||selection>1)return 0;
   m->mode=selection?(attr==4?4:5):(attr==4?1:2);
   ((void(*)(void*))(base+0x594d00))((char*)model+0x518);masterRowLayout(r->row);return 1;
  }
- if(attr==10){Str s=strview(genreMaster(model)?"":"[GENRE]");Var v={0};memcpy(&v,&s,32);v.tag=3;((void(*)(void*,Var*))(*(uintptr_t**)model)[7])(model,&v);masterRowLayout(r->row);return 1;}
+ if(mk==0){Str s=strview(textMaster(model,attr)?"":tokenName(masterFieldToken(attr)));Var v={0};memcpy(&v,&s,32);v.tag=3;((void(*)(void*,Var*))(*(uintptr_t**)model)[7])(model,&v);masterRowLayout(r->row);return 1;}
  MasterModel*m=masterModel(model,true);if(!m)return 0;
  if(m->mode){m->mode=0;if(mk==0){Str empty=strview("");Var v={0};memcpy(&v,&empty,32);v.tag=3;((void(*)(void*,Var*))modelOriginals[mk][7])(model,&v);}}
  else m->mode=attr==4?1:2;

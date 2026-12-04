@@ -84,3 +84,27 @@ PASS: all 13 patcher checks and upgrade/removal from the v0.2.1 styling build.
 Patcher SHA256: 96c73f7b196e5e58f6c18b065fca99b8a0eb459c2786a4663cf2692d173ff2db
 
 User confirmed the v0.2.2 Genre fix works in live testing. Publishing the exact tested patcher, SHA256 96c73f7b196e5e58f6c18b065fca99b8a0eb459c2786a4663cf2692d173ff2db. Earlier pending-test statements above describe prior stages.
+
+
+v0.3.1-test local additional-fields prototype - 4 December 2026
+Built from released v0.2.2 on origin/main, not the withdrawn v0.3 artifact.
+Added Artist, Title, Release/Album, Label and Remixer. Comment, Comment2, Mix
+and Catalogue Number remain excluded. All resolved text values use the
+v0.2.2 replaceStringCopy helper. Original / Current BPM and Key UI retained.
+A checked text rule retargets its token when changed to another supported
+text field, rather than leaving a previous-field token in the new rule.
+
+PASS: MasterTextTests in an isolated app/profile: 600 resolve/read/destroy
+cycles per added field (3,000 total), lengths 1,15,16,31,255,4096 bytes.
+PASS: each added field native query parse, serialize/reload, missing-data
+handling, native string-model dynamic token and long fixed-value reset.
+Native attribute names confirmed: $ARTIST, $TITLE, $RELEASE, $LABEL, $REMIXER.
+PASS: additional-text metadata change detection.
+PASS: 1,600 Genre ownership tests and native BPM/Key model regressions.
+PASS: direct upgrade and removal from the exact v0.2.2 public patcher.
+
+Live master capture/results for the added fields, editor transitions during
+playback and save/reopen still require user testing. No production install
+or collection modified; no public release or GitHub update performed.
+PASS: all 13 patcher file-operation checks.
+Patcher SHA256: c9a81c5b8cd23befd86055e32f02b3a90836699fd31413eb809fb2ed164d7d38

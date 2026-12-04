@@ -1,0 +1,6 @@
+[ARTIST] ($ARTIST, attr 2): 600 owned resolve/destroy cycles; parser/save/reload; missing value; model dynamic/fixed reset: PASS
+[TITLE] ($TITLE, attr 18): 600 owned resolve/destroy cycles; parser/save/reload; missing value; model dynamic/fixed reset: PASS
+[ALBUM] ($RELEASE, attr 16): 600 owned resolve/destroy cycles; parser/save/reload; missing value; model dynamic/fixed reset: PASS
+[LABEL] ($LABEL, attr 13): 600 owned resolve/destroy cycles; parser/save/reload; missing value; model dynamic/fixed reset: PASS
+[REMIXER] ($REMIXER, attr 17): 600 owned resolve/destroy cycles; parser/save/reload; missing value; model dynamic/fixed reset: PASS
+Additional text metadata change detection: PASS

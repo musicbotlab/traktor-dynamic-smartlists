@@ -6,7 +6,7 @@ static uintptr_t modelTables[]={0x3242f60,0x3243020,0x3243340};
 static void *modelOriginals[3][11];
 static int nativeModelKind(void *obj){uintptr_t v=*(uintptr_t*)obj;for(int i=0;i<3;i++)if(v==base+modelTables[i])return i;return -1;}
 static MasterModel *masterModel(void *obj,bool create){MasterModel *freeSlot=0;for(int i=0;i<1024;i++){if(masterModels[i].obj==obj)return masterModels+i;if(!masterModels[i].obj&&!freeSlot)freeSlot=masterModels+i;}if(create&&freeSlot){freeSlot->obj=obj;return freeSlot;}return 0;}
-static bool modelTokenAllowed(int kind,int t){return kind==0?t==3:kind==1?(t==1||t==4):(t==2||t==5);}
+static bool modelTokenAllowed(int kind,int t){return kind==0?(t==3||(t>=6&&t<=5+EXTRA_MASTER_FIELDS)):kind==1?(t==1||t==4):(t==2||t==5);}
 static bool legacyModelValue(int kind,Var *v,Var *typed){if(kind<=0||v->tag!=3)return false;typed->tag=-1;return originalValue(typed,kind==1?4:20,(Str*)v);}
 static void *masterModelDestroy(void *obj,int flags){int k=nativeModelKind(obj);MasterModel *m=masterModel(obj,false);if(m)memset(m,0,sizeof(*m));return ((void*(*)(void*,int))modelOriginals[k][0])(obj,flags);}
 static bool masterModelAccept(void *obj,Var *v){int k=nativeModelKind(obj);int t=v->tag==3?token((Str*)v):0;if(t&&modelTokenAllowed(k,t))return true;Var typed={0};bool legacy=legacyModelValue(k,v,&typed);if(k>0&&v->tag==3)((void(*)(Var*))(base+0x82e960))(&typed);return legacy||((bool(*)(void*,Var*))modelOriginals[k][6])(obj,v);}
@@ -20,7 +20,7 @@ static void masterModelSet(void *obj,Var *v){
 }
 static bool masterModelGet(void *obj,Var *out){
  int k=nativeModelKind(obj);MasterModel *m=masterModel(obj,false);
- if(m&&m->mode){const char *names[]={"","[BPM]","[KEY]","[GENRE]","[CURRENT_BPM]","[CURRENT_KEY]"};Str s=strview(names[m->mode]);((void(*)(Var*,Str*))(base+0xca26f0))(out,&s);return true;}
+ if(m&&m->mode){Str s=strview(tokenName(m->mode));((void(*)(Var*,Str*))(base+0xca26f0))(out,&s);return true;}
  return ((bool(*)(void*,Var*))modelOriginals[k][8])(obj,out);
 }
 static void masterModelTransfer(void *obj,void *old){
