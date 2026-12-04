@@ -35,6 +35,8 @@ Your normal collection, settings and root folder are used. The patcher saves the
 5. Optionally add **Genre → is** and tick **Master** to restrict recommendations to the master track's genre.
 6. Click **OK** to save.
 
+![Recommendation List with native BPM, harmonic Key and Genre rules using compact Master checkboxes](docs/images/recommendation-master.jpg)
+
 | Field | Operator | Master |
 | --- | --- | --- |
 | BPM | is around | Checked |
