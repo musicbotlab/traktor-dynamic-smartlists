@@ -1,5 +1,20 @@
 # Traktor Dynamic Smart Lists
 
+**Local v0.4.0-test: selectable extensions.** Public v0.3.2 is unchanged.
+
+Choose Dynamic Smart Lists, Advanced Search (Collection / Beatport), or both in the new patcher. Close Traktor, run as administrator, check the installation, leave both checked to preserve existing Smart Lists, then Update patch. On an unpatched installation use Apply patch. Later, use Apply selections to change features.
+
+Select Track Collection OR Beatport -> Search, then Search In -> Advanced. Enter any combination of Artist, Title, BPM, Key, Mix, Genre and Label. Enter one BPM; all entered fields are AND conditions and blank fields are ignored. Master is available for original BPM, original Key and Genre. Clear -> Search clears the search. Each source searches its own results and keeps separate settings.
+
+Collection uses native BPM and harmonic-key operators. Beatport retains native catalogue BPM range and exact key-name matching. Native ranges can differ (174 currently formats as 170:178 for Beatport); this version adds no separate tolerance or half-tempo option.
+
+Native query, collection count, source-registry, all three feature-mode and patcher checks passed in an isolated app. The rendered integrated dialog/menu and signed-in Beatport results await user testing. No network call was made by these integrated tests.
+
+No collection/root redirection or vendor DLL replacement. Feature choices are in TraktorExtensions.ini beside the extension. Per-source preferences are under LocalAppData/TraktorExtensions/AdvancedSearch.ini for the current Windows user.
+
+Rollback: close Traktor, use this test patcher to Remove patch, then reapply published v0.3.2 if desired. Nothing has been installed or published automatically.
+
+
 Build a Recommendation List that follows the master track automatically. Tick **Master** beside BPM, Key, Genre, Artist, Title, Release/Album, Label or Remixer in Traktor's Smartlist editor, with its familiar tempo and harmonic matching operators. Leave Master unchecked to use the normal numeric entry, Key dropdown or genre input.
 
 An unofficial, experimental extension for **Traktor Pro 4.5.1 build 21 on Windows x64**. The patcher checks the exact executable before making changes. Other versions and macOS are unsupported.

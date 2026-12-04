@@ -1,0 +1,33 @@
+Starting collection case 0
+ field=4 input=174 formatter=1 text= error=$BPM ~ 174
+ parsed=1 attr=4 next=0
+ field=20 input=1m formatter=1 text= error=$KEY ~ 1m
+ parsed=1 attr=20 next=0
+Collection case 0, native operators / AND / literal text / empty handling: PASS
+Starting collection case 1
+ field=2 input=tdynliteral formatter=1 text= error=$ARTIST % tdynliteral
+ parsed=1 attr=2 next=0
+ field=18 input=tdynliteral formatter=1 text= error=$TITLE % tdynliteral
+ parsed=1 attr=18 next=0
+ field=4 input=174 formatter=1 text= error=$BPM ~ 174
+ parsed=1 attr=4 next=0
+ field=20 input=1m formatter=1 text= error=$KEY ~ 1m
+ parsed=1 attr=20 next=0
+ field=14 input=tdynliteral formatter=1 text= error=$MIX % tdynliteral
+ parsed=1 attr=14 next=0
+ field=10 input=tdynliteral formatter=1 text= error=$GENRE % tdynliteral
+ parsed=1 attr=10 next=0
+ field=13 input=tdynliteral formatter=1 text= error=$LABEL % tdynliteral
+ parsed=1 attr=13 next=0
+Collection case 1, native operators / AND / literal text / empty handling: PASS
+Starting collection case 2
+Collection case 2, native operators / AND / literal text / empty handling: PASS
+200 repeated seven-field native query builds and cleanup: PASS
+Independent collection / Beatport markers: PASS
+Native browser parser route receives all seven typed clauses with literal quotes: PASS
+Beatport SDK request construction: AND parameters, native BPM range, selected fields: PASS (no network call)
+Isolated collection count case 0: Advanced=182 manual native query=182: PASS
+Isolated collection count case 1: Advanced=3716 manual native query=3716: PASS
+Isolated collection count case 2: Advanced=10 manual native query=10: PASS
+Isolated collection count case 3: Advanced=2 manual native query=2: PASS
+Install feature mask: 2

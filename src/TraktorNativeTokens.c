@@ -155,6 +155,7 @@ static void stringSet(void*obj,Var*v){if(v->tag==3){stringSetter(obj,v);return;}
 static void* vtableReplace(uintptr_t at,void*fn){DWORD old,tmp;void*previous=*(void**)at;if(!VirtualProtect((void*)at,8,PAGE_READWRITE,&old))return 0;InterlockedExchangePointer((void*volatile*)at,fn);VirtualProtect((void*)at,8,old,&tmp);return previous;}
 #include "smartlist_master_models.inc"
 #include "smartlist_master_ui.inc"
+#include "advanced_search.inc"
 __declspec(dllexport) DWORD WINAPI EnableStage2(void*unused){
  logFile=CreateFileA(logPath,FILE_APPEND_DATA,FILE_SHARE_READ,0,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
  if(failures||!originalValue){logline("REFUSED: parser tests incomplete");CloseHandle(logFile);return 1;}
@@ -201,18 +202,23 @@ __declspec(dllexport) DWORD WINAPI ModelTests(void*unused){base=(uintptr_t)GetMo
   ((void(*)(Var*))(base+0x82e960))(&readback);((void(*)(void*,int))vt[0])(model,1);
  }CloseHandle(logFile);return failed?1:0;}
 __declspec(dllexport) DWORD WINAPI EnableRefresh(void*unused){base=(uintptr_t)GetModuleHandleW(0);bpmAttr=4;genreAttr=10;findBindings();originalRefresh=hook(0x8558f0,8,refreshHook);return originalRefresh?0:1;}
+static int extensionFeatures(void){char path[MAX_PATH];GetModuleFileNameA(module,path,MAX_PATH);char*slash=strrchr(path,'\\');if(!slash)return 1;strcpy(slash+1,"TraktorExtensions.ini");int mask=GetPrivateProfileIntA("Features","SmartLists",1,path)?1:0;mask|=GetPrivateProfileIntA("Features","AdvancedSearch",0,path)?2:0;return mask;}
 __declspec(dllexport) DWORD WINAPI Install(void*unused){
  base=(uintptr_t)GetModuleHandleW(0);if(memcmp((void*)(base+0x227bf000),"TDYNPROBE1",10))return 1;bpmAttr=4;genreAttr=10;
- // Startup-only, exact-build guard: refuse a process that already has any detours.
- uintptr_t addresses[]={0xd021b0,0xcf6330,0xcf6590,0xcf51b0,0xca7a20,0xca7b10,0x8558f0};
- for(int i=0;i<7;i++)if(*(unsigned char*)(base+addresses[i])!=0x48)return 2;
- originalValue=hook(0xd021b0,8,valueHook);originalQuery=hook(0xcf6330,8,queryHook);originalKeys=hook(0xcf6590,10,keysHook);originalCount=hook(0xcf51b0,10,countHook);
- if(!originalValue||!originalQuery||!originalKeys||!originalCount)return 3;
- if(!installMasterModels()||!installMasterRows())return 4;
- originalRefresh=hook(0x8558f0,8,refreshHook);return originalRefresh?0:5;
+ int features=extensionFeatures();originalValue=(ValueParse)(base+0xd021b0);
+ if(features&1){
+  uintptr_t addresses[]={0xd021b0,0xcf6330,0xcf6590,0xcf51b0,0xca7a20,0xca7b10,0x8558f0};
+  for(int i=0;i<7;i++)if(*(unsigned char*)(base+addresses[i])!=0x48)return 2;
+  originalValue=hook(0xd021b0,8,valueHook);originalQuery=hook(0xcf6330,8,queryHook);originalKeys=hook(0xcf6590,10,keysHook);originalCount=hook(0xcf51b0,10,countHook);
+  if(!originalValue||!originalQuery||!originalKeys||!originalCount)return 3;
+  if(!installMasterModels()||!installMasterRows())return 4;
+  originalRefresh=hook(0x8558f0,8,refreshHook);if(!originalRefresh)return 5;
+ }
+ if((features&2)&&!installAdvancedSearch())return 6;return 0;
 }
 #ifdef GENRE_OWNERSHIP_TESTS
 #include "../tools/native_genre_ownership.inc"
 #include "../tools/native_master_text_tests.inc"
+#include "../tools/native_advanced_tests.inc"
 #endif
 BOOL WINAPI DllMain(HINSTANCE h,DWORD reason,void*reserved) {if(reason==DLL_PROCESS_ATTACH){module=h;DisableThreadLibraryCalls(h);}return TRUE;}

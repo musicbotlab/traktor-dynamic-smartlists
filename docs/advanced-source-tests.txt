@@ -1,0 +1,2 @@
+Native default collection field registry: 21 fields, Advanced supported, collection route: PASS
+Verified Beatport field set: Advanced supported, Beatport route: PASS

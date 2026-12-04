@@ -135,3 +135,26 @@ Native DLL SHA256: 99ad7e0d4358d1d6526b78edde222dd60a314e117d2f4e85d8af567718e89
 Earlier pending-test statements describe prior stages.
 PASS: release wrapper all 13 patcher checks and upgrade/reversal from v0.2.2.
 Release patcher SHA256: 92a916219f1b1919ac29cc1785d721bb11628d1553092c4b85920e1b99a8fdbc
+
+
+v0.4.0-test selectable integrated extensions - 4 December 2026
+One loader, extension DLL and shared captured master bindings. No second hook
+at 698020; no private-root redirection or vendor DLL payload.
+Collection formatting supplies owned typed AND trees to the native browser
+parser. Native operators are reused. Embedded quotes and ampersands stay data.
+PASS: BPM/Key and seven-field AND trees, empty handling and literal quotes.
+PASS: 200 repeated seven-field builds/destruction; native browser parser route.
+PASS: independent Collection / Beatport marker namespaces and separate states.
+PASS: catalogue SDK request construction with captured addData parameters,
+/catalog/tracks and native BPM formatting; no network request was submitted.
+PASS: isolated collection counts equal manual native queries:
+BPM 182, harmonic Key 3716, Genre 10, all three AND 2.
+PASS: Advanced tests with both features and Advanced-only mode.
+PASS: Smart List text, BPM/Key and Genre regressions with Advanced enabled.
+PASS: Smart List model regressions with Smart-Lists-only mode.
+PASS: native default collection registry (21 fields) selects Collection;
+the verified seven Beatport fields select Beatport.
+PASS: 17 patcher/selection/reversal checks and v0.3.2 upgrade/removal.
+No credentials, headers or account tokens accessed. No production installation
+or collection changed. Isolated app only; rendered dialog/menu and signed-in
+catalogue results remain for user testing. Public main/release unchanged.
