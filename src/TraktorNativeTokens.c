@@ -85,11 +85,18 @@ static Context snapshot(void){findBindings();Context c={0};c.source=-1;if(!contr
 static void replaceFloat(Var*v,float f){((void(*)(Var*))(base+0x82e960))(v);memcpy(v->data,&f,4);v->tag=2;}
 static void replaceKey(Var*v,int k){((void(*)(Var*))(base+0x82e960))(v);memcpy(v->data,&k,4);memcpy(v->data+4,&k,4);v->tag=5;}
 static int scan(Expr*e){int count=0;for(int i=0;e&&i<512;i++,e=e->hasNext?e->next:0){if(e->value.tag==3){int t=token((Str*)&e->value);if(t)count++;}}return count;}
+// ca26f0 consumes its string argument. Allocate with Traktor's allocator so
+// a long genre never transfers a borrowed Context buffer into a native variant.
+static void replaceStringCopy(Var*out,const char*text){
+ Str owned={0};owned.cap=15;
+ ((void(*)(Str*,const char*,size_t))(base+0x519690))(&owned,text,strlen(text));
+ ((void(*)(Var*,Str*))(base+0xca26f0))(out,&owned);
+}
 static bool resolveTree(Expr*e,Context*c){int i=0;for(;e&&i<512;i++,e=e->hasNext?e->next:0){if(e->value.tag!=3)continue;Str*s=(Str*)&e->value;int t=token(s);
   if(t){if(!c->valid)return false;
    if(t==1||t==4){float f=t==1?c->bpm:c->currentBpm;if(e->attr!=bpmAttr||!isfinite(f)||f<=0)return false;replaceFloat(&e->value,f);}
    else if(t==2||t==5){int k=t==2?c->key:c->currentKey;if(e->attr!=20||k<0||k>23)return false;replaceKey(&e->value,k);}
-   else {if(e->attr!=genreAttr||!c->genre[0])return false;Str g=strview(c->genre);((void(*)(Var*,Str*))(base+0xca26f0))(&e->value,&g);}
+   else {if(e->attr!=genreAttr||!c->genre[0])return false;replaceStringCopy(&e->value,c->genre);}
   }else if(e->attr==bpmAttr){if(s->len==0||s->len>40)return false;char number[41];memcpy(number,chars(s),s->len);number[s->len]=0;char *end;float f=strtof(number,&end);if(end==number||*end||!isfinite(f))return false;replaceFloat(&e->value,f);}
   else if(e->attr==20){Str copy=*s;char val[100];if(copy.len>=sizeof(val)||!copy.len)return false;memcpy(val,chars(s),s->len);val[s->len]=0;Str literal=strview(val);if(!originalValue(&e->value,e->attr,&literal))return false;}
  }return e==0;}
@@ -187,4 +194,7 @@ __declspec(dllexport) DWORD WINAPI Install(void*unused){
  if(!installMasterModels()||!installMasterRows())return 4;
  originalRefresh=hook(0x8558f0,8,refreshHook);return originalRefresh?0:5;
 }
+#ifdef GENRE_OWNERSHIP_TESTS
+#include "../tools/native_genre_ownership.inc"
+#endif
 BOOL WINAPI DllMain(HINSTANCE h,DWORD reason,void*reserved) {if(reason==DLL_PROCESS_ATTACH){module=h;DisableThreadLibraryCalls(h);}return TRUE;}

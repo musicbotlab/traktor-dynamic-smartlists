@@ -57,3 +57,28 @@ No token, model, query, collection or master-capture logic changed.
 Build passed. Visual comparison in the running UI awaits user testing.
 PASS: initial v0.2.1 detection, DLL upgrade, unchanged EXE/backup, removal after upgrade and previous-DLL removal.
 Patcher SHA256: 6246175653cdcf684d328aeac5b075a268742abce6f117a0dc0e920b1ff3cde8
+
+
+v0.2.2 Genre ownership fix - 4 December 2026
+Windows Application Error events for the reported crashes show 0xc0000374
+(heap corruption). Local dump 20380 has string-variant destruction (82e9b7),
+expression destruction (829a15), native count (cf5308), and extension count
+path on the crashing stack. Dump data was inspected locally, not distributed.
+
+ca26f0 and 50dac0 move, rather than copy, their Str argument. The previous
+Genre resolver supplied a borrowed Context buffer for strings >15 bytes.
+It now constructs a native owned Str through 519690 before the move.
+BPM, Key, master UI and executable delta are unchanged.
+
+Test-only variant built from current source with isolated-profile redirection.
+Executed GenreOwnershipTests only in the isolated SmartListMaster executable.
+The old pointer transfer was reproduced without invoking its invalid free.
+All 1,600 native resolve/read/destroy cycles passed, at lengths 1,5,15,16,19,
+31,255,4096 bytes. Long outputs own an allocation distinct from the input;
+the Context buffer is preserved. Missing genre fails closed.
+See genre-ownership-tests.txt. Diagnostic excluded from release compilation.
+
+The production installation and collection were not modified.
+Editing a Genre Master rule while playing still needs user retesting.
+PASS: all 13 patcher checks and upgrade/removal from the v0.2.1 styling build.
+Patcher SHA256: 96c73f7b196e5e58f6c18b065fca99b8a0eb459c2786a4663cf2692d173ff2db

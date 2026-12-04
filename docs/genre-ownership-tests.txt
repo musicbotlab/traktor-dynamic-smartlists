@@ -1,0 +1,10 @@
+Old path transfers borrowed Context pointer: CONFIRMED (invalid destruction deliberately skipped)
+Genre length 1: 200 resolve/read/destroy cycles, owned copy, source preserved: PASS
+Genre length 5: 200 resolve/read/destroy cycles, owned copy, source preserved: PASS
+Genre length 15: 200 resolve/read/destroy cycles, owned copy, source preserved: PASS
+Genre length 16: 200 resolve/read/destroy cycles, owned copy, source preserved: PASS
+Genre length 19: 200 resolve/read/destroy cycles, owned copy, source preserved: PASS
+Genre length 31: 200 resolve/read/destroy cycles, owned copy, source preserved: PASS
+Genre length 255: 200 resolve/read/destroy cycles, owned copy, source preserved: PASS
+Genre length 4096: 200 resolve/read/destroy cycles, owned copy, source preserved: PASS
+Missing genre fails closed: PASS

@@ -6,7 +6,7 @@ An unofficial, experimental extension for **Traktor Pro 4.5.1 build 21 on Window
 
 ## Download
 
-**v0.2.1 is a local test build; the public download below remains v0.2.0.** The Original / Current dropdown described here awaits live testing.
+**v0.2.2 is a local test build; the public download below remains v0.2.0.** It fixes a string-ownership fault in Genre Master queries for genre names longer than 15 bytes. Native ownership tests pass; editing during playback awaits live retesting.
 
 **[Download TraktorDynamicPatcher.exe](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/download/v0.2.0/TraktorDynamicPatcher.exe)** · [Release notes and checksum](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/tag/v0.2.0)
 
