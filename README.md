@@ -1,16 +1,14 @@
 # Traktor Dynamic Smart Lists
 
-**Local v0.3.2-test prototype:** adds Artist, Title, Release/Album, Label and Remixer Master checkboxes using the v0.2.2 owned-string fix. This build awaits live playback/editor testing. Public v0.2.2 remains unchanged.
-
-Build a Recommendation List that follows the master track automatically. Tick **Master** beside BPM, Key or Genre in Traktor's Smartlist editor, with its familiar tempo and harmonic matching operators. Leave Master unchecked to use the normal numeric entry, Key dropdown or genre input.
+Build a Recommendation List that follows the master track automatically. Tick **Master** beside BPM, Key, Genre, Artist, Title, Release/Album, Label or Remixer in Traktor's Smartlist editor, with its familiar tempo and harmonic matching operators. Leave Master unchecked to use the normal numeric entry, Key dropdown or genre input.
 
 An unofficial, experimental extension for **Traktor Pro 4.5.1 build 21 on Windows x64**. The patcher checks the exact executable before making changes. Other versions and macOS are unsupported.
 
 ## Download
 
-**v0.2.2 fixes the Genre Master crash and adds Original / Current selectors for BPM and Key.**
+**v0.3.2 adds Master values for Artist, Title, Release/Album, Label and Remixer, retaining the Genre memory fix and Original / Current BPM and Key selectors.**
 
-**[Download TraktorDynamicPatcher.exe](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/download/v0.2.2/TraktorDynamicPatcher.exe)** · [Release notes and checksum](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/tag/v0.2.2)
+**[Download TraktorDynamicPatcher.exe](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/download/v0.3.2/TraktorDynamicPatcher.exe)** · [Release notes and checksum](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/tag/v0.3.2)
 
 You only need that one EXE. No source files, JSON files, separate DLL download or build tools are needed.
 
@@ -45,9 +43,11 @@ Your normal collection, settings and root folder are used. The patcher saves the
 | Key | is matching | Checked |
 | Genre (optional) | is | Checked |
 
-For BPM and Key, checking **Master** replaces the value field with an **Original / Current** dropdown. **Original** is the default and uses the track's stored metadata. **Current** uses the deck's playing BPM or adjusted key. Genre keeps a blank, disabled value field. Uncheck Master to return to normal fixed-value editing. The shorter Master label leaves more space for values such as longer genre names. Existing token-based lists continue working; you do not need to recreate them.
+For BPM and Key, checking **Master** replaces the value field with an **Original / Current** dropdown. **Original** is the default and uses the track's stored metadata. **Current** uses the deck's playing BPM or adjusted key. Genre and the additional text fields use a blank, disabled value field while Master is checked. Uncheck Master to return to normal fixed-value editing. The shorter Master label leaves more space for values such as longer genre names. Existing token-based lists continue working; you do not need to recreate them.
 
 Start with BPM and Key. Genre can make the results much narrower, particularly if your collection uses inconsistent genre tags.
+
+You can also select **Artist, Title, Release/Album, Label or Remixer**, choose a native text operator such as **is** or **contains**, and tick **Master**. Each rule uses that field from the current master track. Release/Album uses the collection album/release metadata. Text fields have no Original / Current choice. Missing required metadata returns no matches. Comment, Comment2, Mix and Catalogue Number are not enabled.
 
 ### Use it while mixing
 
@@ -64,6 +64,11 @@ The Master controls save the tokens below internally. Existing token-based lists
 | `[BPM]` | Original track BPM, before tempo changes |
 | `[KEY]` | Original track key |
 | `[GENRE]` | Collection genre tag |
+| `[ARTIST]` | Artist |
+| `[TITLE]` | Track title |
+| `[ALBUM]` | Release/album |
+| `[LABEL]` | Label |
+| `[REMIXER]` | Remixer |
 | `[CURRENT_BPM]` | Current deck BPM, including tempo changes |
 | `[CURRENT_KEY]` | Current deck key, including key changes |
 
@@ -76,7 +81,7 @@ The Master controls save the tokens below internally. Existing token-based lists
 3. Click **Check installation → Update patch**.
 4. Open Traktor normally. Your existing dynamic lists now show the updated Master controls.
 
-The patcher recognises the published v0.1.0 and v0.2.0 extensions and both v0.2.1 test builds and updates its DLL. It keeps the patched executable and original executable backup. Unknown DLLs are left unchanged. **Remove patch** remains available for reversal.
+The patcher recognises the published v0.1.0, v0.2.0 and v0.2.2 extensions, both v0.2.1 test builds and the v0.3.1 test build, updating their DLL. It keeps the patched executable and original executable backup. Unknown DLLs are left unchanged. **Remove patch** remains available for reversal.
 
 ## Remove the extension
 
@@ -94,7 +99,7 @@ Remove restores the original executable and removes the extension DLL. Your coll
 | Access to a Program Files path is denied | Close the patcher and run it as administrator. |
 | Unsupported executable or version | This release requires the exact unmodified 4.5.1 build 21 executable. Do not bypass the check. |
 | Cannot apply because Traktor is running | Close all Traktor instances, including other Windows sessions. |
-| No Master checkbox beside BPM, Key or Genre | Confirm you applied v0.2.2 to the installation your shortcut launches, then restart Traktor. The normal Key dropdown is expected when Master is unchecked. |
+| No Master checkbox beside a supported field | Confirm you applied v0.3.2 to the installation your shortcut launches, then restart Traktor. The normal Key dropdown is expected when Master is unchecked. |
 | Recommendation List is empty | Make a loaded track's deck master. Check its BPM/key/genre metadata. Try removing the optional Genre condition. |
 | Results use the original BPM despite a tempo change | Choose **Current** beside BPM with Master checked to use the playing tempo. **Original** uses the stored track BPM. |
 

@@ -1,5 +1,16 @@
 # Changes
 
+## v0.3.2
+
+- Add Master checkboxes for Artist, Title, Release/Album, Label and Remixer.
+- Support native autocomplete text models so Genre and the added fields expose their checkboxes correctly.
+- Retarget a checked text rule when changed to another supported text field.
+- Use owned native copies for all resolved text, retaining the v0.2.2 Genre crash fix.
+- Preserve Original / Current BPM and Key, native operators and fixed-value controls.
+- Native checks passed for the actual autocomplete models, saved tokens, missing data, 3,000 added-field ownership cycles, 1,600 Genre cycles and BPM/Key regressions. User confirmed the corrected build works and appears stable.
+
+v0.3.1 was a local test build with a missing-checkbox regression; use v0.3.2. Comment, Comment2, Mix and Catalogue Number remain excluded.
+
 ## v0.2.2
 
 - Fix Genre Master heap corruption for genre strings longer than 15 bytes by allocating an owned native copy.

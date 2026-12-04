@@ -125,3 +125,13 @@ PASS: 3,000 ownership cycles, parse/save/reload/missing-data checks.
 PASS: 1,600 Genre cycles and BPM/Key native model regressions.
 Rendered dialog and live master updates still require user testing.
 No production installation or collection modified. No publication.
+
+
+v0.3.2 publication - 4 December 2026
+User confirmed corrected v0.3.2-test works and appears stable in live testing.
+The release reuses the EXACT tested native DLL and payload. Only patcher
+status strings change from v0.3.2-test to v0.3.2; the C# wrapper is recompiled.
+Native DLL SHA256: 99ad7e0d4358d1d6526b78edde222dd60a314e117d2f4e85d8af567718e89cbf
+Earlier pending-test statements describe prior stages.
+PASS: release wrapper all 13 patcher checks and upgrade/reversal from v0.2.2.
+Release patcher SHA256: 92a916219f1b1919ac29cc1785d721bb11628d1553092c4b85920e1b99a8fdbc

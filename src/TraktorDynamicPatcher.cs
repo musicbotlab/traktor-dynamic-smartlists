@@ -38,7 +38,7 @@ public static class PatcherCore {
   if(!original&&!patched)return new PatchStatus{Message="Unsupported executable. This patch requires the exact tested Traktor 4.5.1 build 21."};
   if(original){string version=FileVersionInfo.GetVersionInfo(exe).FileVersion??"";if(!version.StartsWith("4.5.1",StringComparison.Ordinal))return new PatchStatus{Message="Unexpected Traktor version."};
    return new PatchStatus{Supported=true,Patched=false,Message="Traktor 4.5.1 build 21 verified. Dynamic Smart Lists are not installed."};}
-  string dll=Path.Combine(folder,DllName);string dllHash=File.Exists(dll)?Hash(dll):null;bool update=dllHash==null||(KnownDll(dllHash)&&dllHash!=Payload.DllHash);return new PatchStatus{Supported=true,Patched=true,UpdateAvailable=update,Message=update?"An earlier patch or missing extension was detected. Click Update patch for the native controls and Master checkboxes. Your original executable backup is retained.":dllHash==Payload.DllHash?"Dynamic Smart Lists v0.3.2-test are installed. Click Remove patch to restore the original executable.":"An unrecognized extension DLL was detected. No files will be changed."};
+  string dll=Path.Combine(folder,DllName);string dllHash=File.Exists(dll)?Hash(dll):null;bool update=dllHash==null||(KnownDll(dllHash)&&dllHash!=Payload.DllHash);return new PatchStatus{Supported=true,Patched=true,UpdateAvailable=update,Message=update?"An earlier patch or missing extension was detected. Click Update patch for the native controls and Master checkboxes. Your original executable backup is retained.":dllHash==Payload.DllHash?"Dynamic Smart Lists v0.3.2 are installed. Click Remove patch to restore the original executable.":"An unrecognized extension DLL was detected. No files will be changed."};
  }
  static void RequireClosed(string exe){foreach(var p in Process.GetProcessesByName("Traktor Pro 4"))using(p){
    string path;try{path=p.MainModule.FileName;}catch(Exception){throw new Exception("A Traktor process could not be inspected. Close Traktor in every Windows session before patching this installation.");}
@@ -55,7 +55,7 @@ public static class PatcherCore {
   if(Hash(output)!=(forward?Payload.PatchedHash:Payload.OriginalHash))throw new Exception("The reconstructed executable failed final verification.");
  }
  public static string Apply(string folder){string exe=Executable(folder);RequireClosed(exe);PatchStatus status=Status(folder);if(!status.Supported)throw new Exception(status.Message);CheckDll(folder);
-  string dll=Path.Combine(folder,DllName),backup=Path.Combine(folder,BackupName);if(status.Patched){if(!File.Exists(dll)||Hash(dll)!=Payload.DllHash){InstallDll(folder);return "Updated to v0.3.2-test. Your executable, original backup, collection and settings are retained. Start Traktor normally.";}return "The patch is already installed.";}
+  string dll=Path.Combine(folder,DllName),backup=Path.Combine(folder,BackupName);if(status.Patched){if(!File.Exists(dll)||Hash(dll)!=Payload.DllHash){InstallDll(folder);return "Updated to v0.3.2. Your executable, original backup, collection and settings are retained. Start Traktor normally.";}return "The patch is already installed.";}
   if(File.Exists(backup)&&Hash(backup)!=Payload.OriginalHash)throw new Exception("The existing original-executable copy does not match this build. It has been left unchanged.");
   string tempExe=null,tempDll=null,tempBackup=null;bool dllAdded=false,committed=false;
   try{
