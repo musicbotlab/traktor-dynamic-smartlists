@@ -1,6 +1,7 @@
-[ARTIST] ($ARTIST, attr 2): 600 owned resolve/destroy cycles; parser/save/reload; missing value; model dynamic/fixed reset: PASS
-[TITLE] ($TITLE, attr 18): 600 owned resolve/destroy cycles; parser/save/reload; missing value; model dynamic/fixed reset: PASS
-[ALBUM] ($RELEASE, attr 16): 600 owned resolve/destroy cycles; parser/save/reload; missing value; model dynamic/fixed reset: PASS
-[LABEL] ($LABEL, attr 13): 600 owned resolve/destroy cycles; parser/save/reload; missing value; model dynamic/fixed reset: PASS
-[REMIXER] ($REMIXER, attr 17): 600 owned resolve/destroy cycles; parser/save/reload; missing value; model dynamic/fixed reset: PASS
+[ARTIST] ($ARTIST, attr 2): 600 owned resolve/destroy cycles; parser/save/reload; missing value; actual autocomplete checkbox support, dynamic/fixed reset, field retarget: PASS
+[TITLE] ($TITLE, attr 18): 600 owned resolve/destroy cycles; parser/save/reload; missing value; actual autocomplete checkbox support, dynamic/fixed reset, field retarget: PASS
+[ALBUM] ($RELEASE, attr 16): 600 owned resolve/destroy cycles; parser/save/reload; missing value; actual autocomplete checkbox support, dynamic/fixed reset, field retarget: PASS
+[LABEL] ($LABEL, attr 13): 600 owned resolve/destroy cycles; parser/save/reload; missing value; actual autocomplete checkbox support, dynamic/fixed reset, field retarget: PASS
+[REMIXER] ($REMIXER, attr 17): 600 owned resolve/destroy cycles; parser/save/reload; missing value; actual autocomplete checkbox support, dynamic/fixed reset, field retarget: PASS
+Genre actual autocomplete model: checkbox support and Master toggle: PASS
 Additional text metadata change detection: PASS

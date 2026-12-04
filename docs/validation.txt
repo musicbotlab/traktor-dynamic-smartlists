@@ -108,3 +108,20 @@ playback and save/reopen still require user testing. No production install
 or collection modified; no public release or GitHub update performed.
 PASS: all 13 patcher file-operation checks.
 Patcher SHA256: c9a81c5b8cd23befd86055e32f02b3a90836699fd31413eb809fb2ed164d7d38
+
+
+v0.3.2-test checkbox visibility correction - 4 December 2026
+v0.3.1 incorrectly limited text-field checkboxes to plain string model
+3242f60. Saved UI diagnostics show Genre uses native autocomplete model
+3242fc0. The visibility gate now uses the supported attribute for text
+fields, as in v0.2.2, and the native virtual getter/setter. BPM/Key still
+require their typed native models. No autocomplete vtable is replaced.
+
+Checks now instantiate the actual autocomplete model through cb3940.
+PASS: all five added fields: checkbox-support predicate, dynamic/fixed
+value transitions and field retargeting through actual autocomplete vtable.
+PASS: Genre actual autocomplete model support and dynamic value.
+PASS: 3,000 ownership cycles, parse/save/reload/missing-data checks.
+PASS: 1,600 Genre cycles and BPM/Key native model regressions.
+Rendered dialog and live master updates still require user testing.
+No production installation or collection modified. No publication.
