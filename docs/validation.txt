@@ -44,3 +44,16 @@ PASS (final package): all 13 patcher file-operation checks.
 PASS (final package): v0.2.0 detection, DLL-only upgrade, unchanged EXE/backup,
 removal after upgrade and removal with the previous DLL.
 Patcher SHA256: a3f7ea9bdcd81e845a7eb1f3fd12fb2444757ce8a26534fcde20007749784eca
+
+
+v0.2.1 native popup styling revision - 4 December 2026
+User confirmed the initial v0.2.1 Original / Current implementation works.
+The initial serialized ButtonMenu matches the native operator record except
+for ID and rectangle. Native row construction additionally invokes b93220
+for its operator dropdown; this routine applies b932a0 popup styling and
+derives menu width from the owning control width minus 19 native units.
+The source overlay now invokes the same routine after its rectangle is set.
+No token, model, query, collection or master-capture logic changed.
+Build passed. Visual comparison in the running UI awaits user testing.
+PASS: initial v0.2.1 detection, DLL upgrade, unchanged EXE/backup, removal after upgrade and previous-DLL removal.
+Patcher SHA256: 6246175653cdcf684d328aeac5b075a268742abce6f117a0dc0e920b1ff3cde8

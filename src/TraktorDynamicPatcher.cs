@@ -30,7 +30,7 @@ public sealed class PatchStatus {public bool Patched,Supported,UpdateAvailable;p
 public static class PatcherCore {
  public const string ExeName="Traktor Pro 4.exe",DllName="TraktorNativeTokens.dll",BackupName="Traktor Pro 4.exe.dynamic-original";
  public static readonly PatchPayload Payload=PatchPayload.Load();
- static bool KnownDll(string hash){return hash==Payload.DllHash||hash=="8de224c8a7345e164676e99274773f623dff2de416e0572bab09b31ad6e4b3fa"||hash=="892288996ba4adfba7532d0bdcc3e4a8e2a871c4cbfd902a1f4b74458671effa"||hash=="93db7327f735dd4158177984d610be64316253994c975c019f04e4ad9ed29f11";}
+ static bool KnownDll(string hash){return hash==Payload.DllHash||hash=="ecfb4e44c953838a7af5128a87ba998a3e7fa535c1f6b902e17508b71cfc8137"||hash=="8de224c8a7345e164676e99274773f623dff2de416e0572bab09b31ad6e4b3fa"||hash=="892288996ba4adfba7532d0bdcc3e4a8e2a871c4cbfd902a1f4b74458671effa"||hash=="93db7327f735dd4158177984d610be64316253994c975c019f04e4ad9ed29f11";}
  public static string Hash(string file){using(var stream=File.Open(file,FileMode.Open,FileAccess.Read,FileShare.Read))using(var sha=SHA256.Create())return PatchPayload.Hex(sha.ComputeHash(stream));}
  public static string Executable(string folder){return Path.Combine(Path.GetFullPath(folder),ExeName);}
  public static PatchStatus Status(string folder){string exe=Executable(folder);if(!File.Exists(exe))return new PatchStatus{Message="Traktor Pro 4.exe was not found in this folder."};

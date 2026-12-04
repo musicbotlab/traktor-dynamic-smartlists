@@ -45,7 +45,9 @@ static void masterRowLayout(void *row){
  int overlay[4]={left,r->rect[0][1],edge,r->rect[0][3]},empty[4]={0};
  controlRect(blank,checked&&!chooseSource?overlay:empty);controlRect(source,chooseSource?overlay:empty);
  controlBool(source,12,chooseSource);
- if(chooseSource&&source){((void(*)(void*,int))(base+0x1e02ea0))(source,m->mode==4||m->mode==5?1:0);Str caption=strview(m->mode==4||m->mode==5?"Current":"Original");((void(*)(void*,Str*))(base+0x1e04dc0))(source,&caption);}
+ // Use the same popup styling routine as the native operator dropdown.
+ // It derives the popup width from this control's current width (minus native padding).
+ if(chooseSource&&source){((void(*)(void*,int))(base+0xb93220))(row,9003);((void(*)(void*,int))(base+0x1e02ea0))(source,m->mode==4||m->mode==5?1:0);Str caption=strview(m->mode==4||m->mode==5?"Current":"Original");((void(*)(void*,Str*))(base+0x1e04dc0))(source,&caption);}
  if(blank){*((unsigned char*)blank+0x55e)=1;*((unsigned char*)blank+0x55f)=1;controlBool(blank,11,false);controlBool(blank,12,checked&&!chooseSource);}
  // Disabling ButtonMenu changes its selected-item state. Preserve the native
  // control untouched and hide it beneath our separate overlay instead.
