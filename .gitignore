@@ -1,0 +1,14 @@
+/build/
+/test-work/
+/.venv/
+__pycache__/
+*.pyc
+*.obj
+*.pdb
+*.dll
+*.exe
+*.dynamic-original
+collection.nml
+*.tsi
+profile/
+libbeatport*

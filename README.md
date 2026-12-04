@@ -1,0 +1,97 @@
+# Traktor Dynamic Smart Lists
+
+Build a Recommendation List that follows the master track automatically. Use `[BPM]`, `[KEY]` and `[GENRE]` inside Traktor's existing Smartlist editor, with its familiar tempo and harmonic matching operators.
+
+An unofficial, experimental extension for **Traktor Pro 4.5.1 build 21 on Windows x64**. The patcher checks the exact executable before making changes. Other versions and macOS are unsupported.
+
+## Download
+
+**[Download TraktorDynamicPatcher.exe](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/download/v0.1.0/TraktorDynamicPatcher.exe)** · [Release notes and checksum](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/tag/v0.1.0)
+
+You only need that one EXE. No source files, JSON files, separate DLL download or build tools are needed.
+
+## Install and activate
+
+1. Close Traktor, including any instance in another Windows session.
+2. Right-click `TraktorDynamicPatcher.exe` and choose **Run as administrator**. Allow the Windows administrator prompt.
+3. Select your Traktor installation folder, normally `C:\Program Files\Native Instruments\Traktor Pro 4`.
+4. Click **Check installation**, then **Apply patch**.
+5. Open Traktor using your normal shortcut. Create a dynamic Smartlist as shown below.
+
+![Patcher showing the installation folder and Check installation and Apply / Remove controls](docs/images/installer.png)
+
+**There is no additional activation switch or helper to launch.** The patcher updates the installed executable and places `TraktorNativeTokens.dll` beside it. Traktor loads the extension when it starts.
+
+Your normal collection, settings and root folder are used. The patcher saves the original executable beside it as `Traktor Pro 4.exe.dynamic-original`; keep that file for reversal. It does not back up your collection or settings.
+
+## Create your Recommendation List
+
+1. In Traktor's browser tree, right-click your **Playlists** area or a playlist folder and choose **Create Smartlist**.
+2. Name it **Recommendation List** and leave **Match all conditions** checked.
+3. Set the first row to **BPM → is around → `[BPM]`**. Type the square brackets too, without quotation marks.
+
+![Smartlist editor with a dynamic BPM rule](docs/images/recommendation-bpm.png)
+
+4. Add **Key → is matching → `[KEY]`**. This uses Traktor's harmonic compatibility matching. Choose **is** instead if you want the exact key only.
+5. Optionally add **Genre → is → `[GENRE]`** to restrict recommendations to the master track's genre.
+6. Click **OK** to save.
+
+![Completed Recommendation List with dynamic BPM, harmonic key and genre rules](docs/images/recommendation-complete.png)
+
+| Field | Operator | Type this value |
+| --- | --- | --- |
+| BPM | is around | `[BPM]` |
+| Key | is matching | `[KEY]` |
+| Genre (optional) | is | `[GENRE]` |
+
+Start with BPM and Key. Genre can make the results much narrower, particularly if your collection uses inconsistent genre tags.
+
+### Use it while mixing
+
+Load a track onto a deck and make that deck the **MASTER**. Select your Recommendation List. Its results refresh automatically as the master track changes; you do not need to edit the rules again.
+
+The clock being master on its own does not supply track metadata. If there is no master track, or a field required by your tokens is missing, the dynamic list returns no results. The screenshots show the saved rules with no master track loaded, so zero matches is expected.
+
+### Available tokens
+
+| Token | Value from the master track |
+| --- | --- |
+| `[BPM]` | Original track BPM, before tempo changes |
+| `[KEY]` | Original track key |
+| `[GENRE]` | Collection genre tag |
+| `[CURRENT_BPM]` | Current deck BPM, including tempo changes |
+| `[CURRENT_KEY]` | Current deck key, including key changes |
+
+Use the uppercase spellings above in the corresponding field. `[BPM]` and `[KEY]` are useful defaults because candidate tracks are compared using their collection metadata. Traktor's existing operators perform the matching; there is no extra rounding setting to configure.
+
+## Remove the extension
+
+1. Before removal, delete dynamic Smartlists or replace their tokens with fixed values if you want those lists to remain usable in unmodified Traktor.
+2. Close Traktor.
+3. Run the patcher as administrator, select the same installation folder and click **Check installation**, then **Remove patch**.
+4. Start Traktor normally.
+
+Remove restores the original executable and removes the extension DLL. Your collection and settings remain in place, including any Smartlists you saved. Unmodified Traktor cannot interpret the dynamic tokens.
+
+## Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| Access to a Program Files path is denied | Close the patcher and run it as administrator. |
+| Unsupported executable or version | This release requires the exact unmodified 4.5.1 build 21 executable. Do not bypass the check. |
+| Cannot apply because Traktor is running | Close all Traktor instances, including other Windows sessions. |
+| BPM rejects the token, or Key still has only its normal dropdown | Confirm you applied the patch to the installation your shortcut launches, then restart Traktor. |
+| Recommendation List is empty | Make a loaded track's deck master. Check its BPM/key/genre metadata. Try removing the optional Genre condition. |
+| Results use the original BPM despite a tempo change | This is the default. Use `[CURRENT_BPM]` to follow the deck's current tempo. |
+
+## Project and development
+
+This project contains only the Dynamic Smart Lists extension. It does not include the separate Beatport offline-limit modification or change streaming service limits.
+
+[Build instructions](docs/BUILDING.md) · [Validation notes](docs/validation.txt)
+
+The repository contains extension and patcher source plus a compact executable delta. It does not distribute a complete Traktor executable, Native Instruments libraries, music or a user profile. The release patcher contains the extension DLL and delta as embedded resources.
+
+The native hooks are specific to this Traktor build. A Traktor update may replace the patched files and requires a separately tested compatible release. The current refresh implementation tracks up to 32 dynamic Smartlist paths per session.
+
+Not affiliated with or endorsed by Native Instruments. Traktor is a trademark of Native Instruments.

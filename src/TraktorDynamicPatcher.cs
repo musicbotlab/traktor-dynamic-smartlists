@@ -1,0 +1,112 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using System.Linq;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Diagnostics;
+using System.ComponentModel;
+using System.Windows.Forms;
+using System.Drawing;
+
+public sealed class PatchRegion {public long Offset;public byte[] Before,After;}
+public sealed class PatchPayload {
+ public long OriginalLength,PatchedLength;public string OriginalHash,PatchedHash,DllHash;public PatchRegion[] Regions;public byte[] Dll;
+ public static string Hex(byte[] b){return BitConverter.ToString(b).Replace("-","").ToLowerInvariant();}
+ public static PatchPayload Load(){var p=new PatchPayload();var assembly=Assembly.GetExecutingAssembly();
+  using(var input=assembly.GetManifestResourceStream("patch"))using(var zip=new GZipStream(input,CompressionMode.Decompress))using(var r=new BinaryReader(zip)){
+   if(Encoding.ASCII.GetString(r.ReadBytes(8))!="TDYMAIN1")throw new Exception("Invalid patch payload.");
+   p.OriginalLength=r.ReadInt64();p.PatchedLength=r.ReadInt64();p.OriginalHash=Hex(r.ReadBytes(32));p.PatchedHash=Hex(r.ReadBytes(32));p.DllHash=Hex(r.ReadBytes(32));
+   int count=r.ReadInt32();if(count<1||count>100)throw new Exception("Invalid patch-region count.");p.Regions=new PatchRegion[count];
+   for(int i=0;i<count;i++){long at=r.ReadInt64();int oldSize=r.ReadInt32(),newSize=r.ReadInt32();if(at<0||oldSize<0||newSize<0||oldSize>4000000||newSize>4000000)throw new Exception("Invalid patch region.");
+    byte[] old=r.ReadBytes(oldSize),next=r.ReadBytes(newSize);if(old.Length!=oldSize||next.Length!=newSize)throw new Exception("Incomplete patch payload.");p.Regions[i]=new PatchRegion{Offset=at,Before=old,After=next};}
+  }
+  using(var input=assembly.GetManifestResourceStream("extension"))using(var output=new MemoryStream()){input.CopyTo(output);p.Dll=output.ToArray();}
+  using(var sha=SHA256.Create())if(Hex(sha.ComputeHash(p.Dll))!=p.DllHash)throw new Exception("Embedded extension failed verification.");return p;
+ }
+}
+public sealed class PatchStatus {public bool Patched,Supported;public string Message;}
+public static class PatcherCore {
+ public const string ExeName="Traktor Pro 4.exe",DllName="TraktorNativeTokens.dll",BackupName="Traktor Pro 4.exe.dynamic-original";
+ public static readonly PatchPayload Payload=PatchPayload.Load();
+ public static string Hash(string file){using(var stream=File.Open(file,FileMode.Open,FileAccess.Read,FileShare.Read))using(var sha=SHA256.Create())return PatchPayload.Hex(sha.ComputeHash(stream));}
+ public static string Executable(string folder){return Path.Combine(Path.GetFullPath(folder),ExeName);}
+ public static PatchStatus Status(string folder){string exe=Executable(folder);if(!File.Exists(exe))return new PatchStatus{Message="Traktor Pro 4.exe was not found in this folder."};
+  string hash=Hash(exe);bool original=hash==Payload.OriginalHash,patched=hash==Payload.PatchedHash;
+  if(!original&&!patched)return new PatchStatus{Message="Unsupported executable. This patch requires the exact tested Traktor 4.5.1 build 21."};
+  if(original){string version=FileVersionInfo.GetVersionInfo(exe).FileVersion??"";if(!version.StartsWith("4.5.1",StringComparison.Ordinal))return new PatchStatus{Message="Unexpected Traktor version."};
+   return new PatchStatus{Supported=true,Patched=false,Message="Traktor 4.5.1 build 21 verified. Dynamic Smart Lists are not installed."};}
+  string dll=Path.Combine(folder,DllName);return new PatchStatus{Supported=true,Patched=true,Message=File.Exists(dll)&&Hash(dll)==Payload.DllHash?"Dynamic Smart Lists are installed. Click Remove patch to restore the original executable.":"Patched executable detected. The extension DLL is missing or differs; the executable can be restored."};
+ }
+ static void RequireClosed(string exe){foreach(var p in Process.GetProcessesByName("Traktor Pro 4"))using(p){
+   string path;try{path=p.MainModule.FileName;}catch(Exception){throw new Exception("A Traktor process could not be inspected. Close Traktor in every Windows session before patching this installation.");}
+   if(String.Equals(Path.GetFullPath(path),Path.GetFullPath(exe),StringComparison.OrdinalIgnoreCase))throw new Exception("This Traktor installation is running. Close it normally in every Windows session, then try again.");}}
+ static string Temp(string folder){return Path.Combine(folder,".traktor-dynamic-"+Guid.NewGuid().ToString("N")+".tmp");}
+ static void DeleteTemp(string path){if(path!=null&&File.Exists(path))File.Delete(path);}
+ static void CheckDll(string folder){string file=Path.Combine(folder,DllName);if(File.Exists(file)&&Hash(file)!=Payload.DllHash)throw new Exception("An unrecognized TraktorNativeTokens.dll already exists. It has been left unchanged.");}
+ static void BuildExecutable(string input,string output,bool forward){File.Copy(input,output,false);using(var file=new FileStream(output,FileMode.Open,FileAccess.ReadWrite,FileShare.None)){
+  foreach(var region in Payload.Regions){byte[] expected=forward?region.Before:region.After;byte[] replacement=forward?region.After:region.Before;
+   if(expected.Length>0){file.Position=region.Offset;byte[] found=new byte[expected.Length];int n=0;while(n<found.Length){int got=file.Read(found,n,found.Length-n);if(got==0)break;n+=got;}if(n!=expected.Length||!found.SequenceEqual(expected))throw new Exception("Original bytes do not match the verified patch region.");}
+   file.Position=region.Offset;file.Write(replacement,0,replacement.Length);
+  }file.SetLength(forward?Payload.PatchedLength:Payload.OriginalLength);file.Flush(true);}
+  if(Hash(output)!=(forward?Payload.PatchedHash:Payload.OriginalHash))throw new Exception("The reconstructed executable failed final verification.");
+ }
+ public static string Apply(string folder){string exe=Executable(folder);RequireClosed(exe);PatchStatus status=Status(folder);if(!status.Supported)throw new Exception(status.Message);CheckDll(folder);
+  string dll=Path.Combine(folder,DllName),backup=Path.Combine(folder,BackupName);if(status.Patched){if(!File.Exists(dll))File.WriteAllBytes(dll,Payload.Dll);return "The patch is already installed.";}
+  if(File.Exists(backup)&&Hash(backup)!=Payload.OriginalHash)throw new Exception("The existing original-executable copy does not match this build. It has been left unchanged.");
+  string tempExe=null,tempDll=null,tempBackup=null;bool dllAdded=false,committed=false;
+  try{
+   tempExe=Temp(folder);BuildExecutable(exe,tempExe,true);
+   if(!File.Exists(backup)){tempBackup=Temp(folder);File.Copy(exe,tempBackup,false);if(Hash(tempBackup)!=Payload.OriginalHash)throw new Exception("Original-executable copy verification failed.");File.Move(tempBackup,backup);tempBackup=null;}
+   if(!File.Exists(dll)){tempDll=Temp(folder);File.WriteAllBytes(tempDll,Payload.Dll);if(Hash(tempDll)!=Payload.DllHash)throw new Exception("Extension verification failed.");File.Move(tempDll,dll);tempDll=null;dllAdded=true;}
+   File.Replace(tempExe,exe,null);tempExe=null;committed=true;
+   return "Installed. Launch Traktor using your usual shortcut. Your normal root folder, collection and settings are used.\r\n\r\nOriginal executable saved as:\r\n"+backup;
+  }finally{DeleteTemp(tempExe);DeleteTemp(tempDll);DeleteTemp(tempBackup);if(!committed&&dllAdded&&File.Exists(dll)&&Hash(dll)==Payload.DllHash)File.Delete(dll);}
+ }
+ public static string Remove(string folder){string exe=Executable(folder);RequireClosed(exe);PatchStatus status=Status(folder);if(!status.Supported)throw new Exception(status.Message);CheckDll(folder);
+  if(!status.Patched)return "The executable is already original. No changes were made.";
+  string backup=Path.Combine(folder,BackupName),temp=null;
+  try{temp=Temp(folder);if(File.Exists(backup)){if(Hash(backup)!=Payload.OriginalHash)throw new Exception("The saved original executable failed verification. No changes were made.");File.Copy(backup,temp,false);}else BuildExecutable(exe,temp,false);
+   if(Hash(temp)!=Payload.OriginalHash)throw new Exception("Original executable verification failed.");File.Replace(temp,exe,null);temp=null;
+   string dll=Path.Combine(folder,DllName);if(File.Exists(dll))File.Delete(dll);
+   return "Removed. The original executable has been restored and our DLL removed.\r\n\r\nYour collection/settings and the saved original-executable copy are retained.";
+  }finally{DeleteTemp(temp);}
+ }
+ public static string SelfTest(string folder,string source){Directory.CreateDirectory(folder);string exe=Executable(folder);if(File.Exists(exe))throw new Exception("Test target must be empty.");File.Copy(source,exe);int count=0;
+  Action<bool,string> check=delegate(bool ok,string msg){if(!ok)throw new Exception("SELF-TEST: "+msg);count++;};
+  check(Status(folder).Supported&&!Status(folder).Patched,"original detection");
+  Apply(folder);check(Status(folder).Patched,"patched detection");check(Hash(exe)==Payload.PatchedHash,"patched EXE hash");check(Hash(Path.Combine(folder,BackupName))==Payload.OriginalHash,"exact original copy");check(Hash(Path.Combine(folder,DllName))==Payload.DllHash,"DLL hash");
+  Apply(folder);check(Hash(exe)==Payload.PatchedHash,"repeat apply leaves executable unchanged");
+  Remove(folder);check(Hash(exe)==Payload.OriginalHash,"restore from saved original");check(!File.Exists(Path.Combine(folder,DllName)),"DLL removal");
+  Apply(folder);File.Delete(Path.Combine(folder,BackupName));Remove(folder);check(Hash(exe)==Payload.OriginalHash,"exact reversal when original copy is missing");
+  using(var f=new FileStream(exe,FileMode.Open,FileAccess.ReadWrite)){f.Position=128;int b=f.ReadByte();f.Position=128;f.WriteByte((byte)(b^1));}
+  string altered=Hash(exe);bool refused=false;try{Apply(folder);}catch(Exception){refused=true;}check(refused&&Hash(exe)==altered&&!File.Exists(Path.Combine(folder,DllName)),"unsupported executable rejected without mutation");
+  using(var f=new FileStream(exe,FileMode.Open,FileAccess.ReadWrite)){f.Position=128;int b=f.ReadByte();f.Position=128;f.WriteByte((byte)(b^1));}
+  check(Hash(exe)==Payload.OriginalHash,"test fixture restored");
+  Apply(folder);string dll=Path.Combine(folder,DllName);byte[] valid=File.ReadAllBytes(dll),bad=(byte[])valid.Clone();bad[bad.Length-1]^=1;File.WriteAllBytes(dll,bad);refused=false;try{Remove(folder);}catch(Exception){refused=true;}check(refused&&Hash(exe)==Payload.PatchedHash,"unrecognized DLL protected");File.WriteAllBytes(dll,valid);Remove(folder);check(Hash(exe)==Payload.OriginalHash,"final removal");
+  return "PASS: "+count+" patcher checks. Apply/remove, repeat apply, original backup, exact reversal, unsupported build and unknown DLL protection.";
+ }
+}
+public sealed class PatcherWindow:Form {
+ TextBox folder=new TextBox();Label status=new Label();Button action=new Button(),browse=new Button(),verify=new Button();bool remove;
+ public PatcherWindow(){Text="Traktor Dynamic Smart Lists — Patcher";ClientSize=new Size(730,365);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;Font=new Font("Segoe UI",10);StartPosition=FormStartPosition.CenterScreen;
+  Controls.Add(new Label{Text="Dynamic Smart Lists for Traktor 4.5.1",Font=new Font("Segoe UI",15,FontStyle.Bold),Location=new Point(22,20),AutoSize=true});
+  Controls.Add(new Label{Text="Uses your normal collection and settings. Saves a copy of the original executable.\r\nRun this patcher again to detect and remove the patch.",Location=new Point(24,65),Size=new Size(680,48)});
+  folder.SetBounds(24,128,565,28);folder.Text=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Native Instruments","Traktor Pro 4");Controls.Add(folder);
+  browse.Text="Browse…";browse.SetBounds(600,127,105,31);browse.Click+=delegate{using(var d=new FolderBrowserDialog()){d.Description="Select the folder containing Traktor Pro 4.exe";d.SelectedPath=folder.Text;if(d.ShowDialog(this)==DialogResult.OK){folder.Text=d.SelectedPath;Check();}}};Controls.Add(browse);
+  status.SetBounds(24,177,680,80);status.Text="Click Check installation to verify the executable and detect the patch.";Controls.Add(status);
+  verify.Text="Check installation";verify.SetBounds(24,282,170,38);verify.Click+=delegate{Check();};Controls.Add(verify);
+  action.Text="Apply / Remove";action.SetBounds(505,282,200,38);action.Enabled=false;action.Click+=delegate{string selected=folder.Text;bool removing=remove;Run(delegate{return removing?PatcherCore.Remove(selected):PatcherCore.Apply(selected);},true);};Controls.Add(action);
+  folder.TextChanged+=delegate{action.Enabled=false;status.Text="Click Check installation to verify this folder.";};Shown+=delegate{Check();};
+ }
+ void Check(){string selected=folder.Text;Run(delegate{PatchStatus s=PatcherCore.Status(selected);return (s.Supported?(s.Patched?"PATCHED\n":"ORIGINAL\n"):"UNSUPPORTED\n")+s.Message;},false);}
+ void Run(Func<string> work,bool mutation){action.Enabled=verify.Enabled=browse.Enabled=folder.Enabled=false;status.Text=mutation?"Applying changes and verifying files…":"Checking version and executable hash…";UseWaitCursor=true;var worker=new BackgroundWorker();worker.DoWork+=delegate(object sender,DoWorkEventArgs e){e.Result=work();};worker.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){UseWaitCursor=false;verify.Enabled=browse.Enabled=folder.Enabled=true;
+   if(e.Error!=null){status.Text=e.Error.Message;action.Enabled=false;MessageBox.Show(this,e.Error.Message,"Traktor patcher",MessageBoxButtons.OK,MessageBoxIcon.Error);return;}
+   string result=(string)e.Result;if(mutation){MessageBox.Show(this,result,"Traktor patcher",MessageBoxButtons.OK,MessageBoxIcon.Information);Check();return;}
+   int split=result.IndexOf('\n');string kind=result.Substring(0,split);status.Text=result.Substring(split+1);remove=kind=="PATCHED";action.Text=remove?"Remove patch":"Apply patch";action.Enabled=kind!="UNSUPPORTED";
+  };worker.RunWorkerAsync();}
+}
+public static class Program {
+ [STAThread]public static int Main(string[] args){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new PatcherWindow());return 0;}
+}
