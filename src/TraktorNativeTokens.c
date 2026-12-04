@@ -129,6 +129,8 @@ static void stringSet(void*obj,Var*v){if(v->tag==3){stringSetter(obj,v);return;}
  else if(v->tag==5){int key;memcpy(&key,v->data,4);int wheel[]={0,7,2,9,4,11,6,1,8,3,10,5,9,4,11,6,1,8,3,10,5,0,7,2};if(key<0||key>23)value[0]=0;else snprintf(value,sizeof(value),"%d%c",wheel[key]+1,key<12?'d':'m');}
  else return;Var text={0};Str s=strview(value);memcpy(&text,&s,32);text.tag=3;stringSetter(obj,&text);}
 static void* vtableReplace(uintptr_t at,void*fn){DWORD old,tmp;void*previous=*(void**)at;if(!VirtualProtect((void*)at,8,PAGE_READWRITE,&old))return 0;InterlockedExchangePointer((void*volatile*)at,fn);VirtualProtect((void*)at,8,old,&tmp);return previous;}
+#include "smartlist_master_models.inc"
+#include "smartlist_master_ui.inc"
 __declspec(dllexport) DWORD WINAPI EnableStage2(void*unused){
  logFile=CreateFileA(logPath,FILE_APPEND_DATA,FILE_SHARE_READ,0,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
  if(failures||!originalValue){logline("REFUSED: parser tests incomplete");CloseHandle(logFile);return 1;}
@@ -182,9 +184,7 @@ __declspec(dllexport) DWORD WINAPI Install(void*unused){
  for(int i=0;i<7;i++)if(*(unsigned char*)(base+addresses[i])!=0x48)return 2;
  originalValue=hook(0xd021b0,8,valueHook);originalQuery=hook(0xcf6330,8,queryHook);originalKeys=hook(0xcf6590,10,keysHook);originalCount=hook(0xcf51b0,10,countHook);
  if(!originalValue||!originalQuery||!originalKeys||!originalCount)return 3;
- stringSetter=vtableReplace(base+0x3242f60+7*8,stringSet);vtableReplace(base+0x3242f60+6*8,stringAccept);
- stringGetter=vtableReplace(base+0x3242f60+8*8,stringGet);stringDestructor=vtableReplace(base+0x3242f60,stringDestroy);
- if(!hook(0xca7a20,10,textConstructor)||!hook(0xca7b10,10,keyConstructor))return 4;
+ if(!installMasterModels()||!installMasterRows())return 4;
  originalRefresh=hook(0x8558f0,8,refreshHook);return originalRefresh?0:5;
 }
 BOOL WINAPI DllMain(HINSTANCE h,DWORD reason,void*reserved) {if(reason==DLL_PROCESS_ATTACH){module=h;DisableThreadLibraryCalls(h);}return TRUE;}

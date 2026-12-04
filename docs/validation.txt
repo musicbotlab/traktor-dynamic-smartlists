@@ -1,1 +1,24 @@
 PASS: 13 patcher checks. Apply/remove, repeat apply, original backup, exact reversal, unsupported build and unknown DLL protection.
+
+v0.2.0 - 4 December 2026
+PASS: all 13 file-operation checks against the rebuilt standalone patcher.
+PASS: published v0.1.0 DLL detection, upgrade, unchanged EXE/backup,
+removal after upgrade and direct removal of the previous DLL.
+
+Native UI/model source was exercised in an isolated Traktor app/profile:
+- Saved BPM/Key/Genre tokens load as checked Master controls after restart.
+- Numeric BPM entry and native Key dropdown retained for fixed values.
+- Fixed Key selection, Master on/off preservation and Genre-to-Key field change.
+- Empty disabled value area does not open the hidden native Key menu.
+- Master track test returned 14 tracks, matching an independent metadata count.
+- Missing master track refreshed results to zero.
+- Native model regression checks passed for fixed, original/current token,
+legacy fixed string and reset cases.
+- Native BPM-range and all 24 harmonic-key regression cases passed separately.
+- Compact Master label and wider values visually checked in the isolated app.
+
+The distribution native source uses the normal profile; test-only root redirection
+is absent. The release package was built from that source and its file operations
+tested. A fresh installation of the release package is awaiting user testing;
+the earlier native UI tests used the isolated profile variant of the same hooks.
+No production executable, collection, music or vendor DLL is distributed.

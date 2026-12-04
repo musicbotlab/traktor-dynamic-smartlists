@@ -39,10 +39,21 @@ The test operates on copies under the ignored `test-work` directory. Allow appro
 
 These file-operation tests do not launch Traktor or validate native hooks on another application build. Native hooks must be investigated and tested again for every newly supported version.
 
+To test upgrading the published v0.1.0 DLL while preserving the executable and backup:
+
+```powershell
+.\tools\test-upgrade.ps1 -OriginalExe 'C:\Path\Traktor Pro 4.exe.dynamic-original' -PreviousPatcher 'C:\Downloads\v0.1.0\TraktorDynamicPatcher.exe'
+```
+
+The previous patcher is read as a resource container and never launched. Its exact published SHA-256 is checked before using the embedded old DLL as a test fixture.
+
 ## Source layout
 
 - `src/TraktorDynamicPatcher.cs`: Windows patcher UI, executable delta application and reversal, file verification, and file-operation tests.
 - `src/TraktorNativeTokens.c`: startup hooks, live context capture, editor models, query resolution and UI-thread Smart List refresh.
+- `src/smartlist_master_models.inc`: native typed models with backwards-compatible dynamic values.
+- `src/smartlist_master_ui.inc`: native Master checkboxes and value-field layout.
+- `src/smartlist_master_controls.h`: serialized native checkbox and blank value controls.
 - `resources/patcher-admin.manifest`: administrator requirement for writing into Program Files.
 - `resources/traktor-4.5.1-build21.patch.gz`: compact, reversible executable delta.
 
