@@ -82,3 +82,5 @@ The production installation and collection were not modified.
 Editing a Genre Master rule while playing still needs user retesting.
 PASS: all 13 patcher checks and upgrade/removal from the v0.2.1 styling build.
 Patcher SHA256: 96c73f7b196e5e58f6c18b065fca99b8a0eb459c2786a4663cf2692d173ff2db
+
+User confirmed the v0.2.2 Genre fix works in live testing. Publishing the exact tested patcher, SHA256 96c73f7b196e5e58f6c18b065fca99b8a0eb459c2786a4663cf2692d173ff2db. Earlier pending-test statements above describe prior stages.

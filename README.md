@@ -6,9 +6,9 @@ An unofficial, experimental extension for **Traktor Pro 4.5.1 build 21 on Window
 
 ## Download
 
-**v0.2.2 is a local test build; the public download below remains v0.2.0.** It fixes a string-ownership fault in Genre Master queries for genre names longer than 15 bytes. Native ownership tests pass; editing during playback awaits live retesting.
+**v0.2.2 fixes the Genre Master crash and adds Original / Current selectors for BPM and Key.**
 
-**[Download TraktorDynamicPatcher.exe](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/download/v0.2.0/TraktorDynamicPatcher.exe)** · [Release notes and checksum](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/tag/v0.2.0)
+**[Download TraktorDynamicPatcher.exe](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/download/v0.2.2/TraktorDynamicPatcher.exe)** · [Release notes and checksum](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/tag/v0.2.2)
 
 You only need that one EXE. No source files, JSON files, separate DLL download or build tools are needed.
 
@@ -35,7 +35,7 @@ Your normal collection, settings and root folder are used. The patcher saves the
 5. Optionally add **Genre → is** and tick **Master** to restrict recommendations to the master track's genre.
 6. Click **OK** to save.
 
-![Recommendation List with native BPM, harmonic Key and Genre rules using compact Master checkboxes](docs/images/recommendation-master.jpg)
+![Recommendation List with native BPM, harmonic Key and Genre rules using compact Master checkboxes](docs/images/recommendation-master-v022.png)
 
 | Field | Operator | Master |
 | --- | --- | --- |
@@ -67,14 +67,14 @@ The Master controls save the tokens below internally. Existing token-based lists
 
 `[BPM]` and `[KEY]` are useful defaults because candidate tracks are compared using their collection metadata. Traktor's existing operators perform the matching; there is no extra rounding setting to configure.
 
-## Update from v0.1.0 or v0.2.0
+## Update an existing patch
 
 1. Close Traktor.
 2. Run the new patcher as administrator and select the same installation folder.
 3. Click **Check installation → Update patch**.
 4. Open Traktor normally. Your existing dynamic lists now show the updated Master controls.
 
-The patcher recognises the published v0.1.0 and v0.2.0 extensions and updates its DLL. It keeps the patched executable and original executable backup. Unknown DLLs are left unchanged. **Remove patch** remains available for reversal.
+The patcher recognises the published v0.1.0 and v0.2.0 extensions and both v0.2.1 test builds and updates its DLL. It keeps the patched executable and original executable backup. Unknown DLLs are left unchanged. **Remove patch** remains available for reversal.
 
 ## Remove the extension
 
@@ -92,7 +92,7 @@ Remove restores the original executable and removes the extension DLL. Your coll
 | Access to a Program Files path is denied | Close the patcher and run it as administrator. |
 | Unsupported executable or version | This release requires the exact unmodified 4.5.1 build 21 executable. Do not bypass the check. |
 | Cannot apply because Traktor is running | Close all Traktor instances, including other Windows sessions. |
-| No Master checkbox beside BPM, Key or Genre | Confirm you applied v0.2.1 to the installation your shortcut launches, then restart Traktor. The normal Key dropdown is expected when Master is unchecked. |
+| No Master checkbox beside BPM, Key or Genre | Confirm you applied v0.2.2 to the installation your shortcut launches, then restart Traktor. The normal Key dropdown is expected when Master is unchecked. |
 | Recommendation List is empty | Make a loaded track's deck master. Check its BPM/key/genre metadata. Try removing the optional Genre condition. |
 | Results use the original BPM despite a tempo change | Choose **Current** beside BPM with Master checked to use the playing tempo. **Original** uses the stored track BPM. |
 
