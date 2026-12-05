@@ -1,5 +1,13 @@
 # Changes
 
+## v0.4.5
+
+- Fix missing Master controls when switching between text fields on the same Smartlist rule, including Producer → Artist and Mix → Label.
+- Refresh controls after the native selected-field notification, including when the editor model is reused.
+- Retarget checked Master values between supported text fields; clear dynamic state when switching to an unsupported field while preserving ordinary fixed text.
+- Preserve native BPM/Key controls and Original / Current selectors.
+- Passed isolated dialog checks, native model and query regressions, 100 text transition cycles, 17 patcher checks and upgrade/reversal from v0.4.4. User confirmed the fix works on the main installation.
+
 ## v0.4.4
 
 - Provide Dynamic Smart Lists and Advanced Search in one lightweight, reversible patcher, with either feature or both selectable independently.

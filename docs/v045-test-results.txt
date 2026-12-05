@@ -40,3 +40,5 @@ Final installer checks: PASS all 17 install/remove/feature-selection checks.
 Release EXE SHA256: ca4efd8620972bdc33694b599b2cd477c6706df69a95468bd0ff9e64f15c8edd
 Native DLL SHA256: 3fd3c609e71295fbc59530d19ec8f8261cd972f3574f79fa86d5405c152e601f
 Live installed DLL still matches v0.4.4 (8d1420eb...); no live update performed.
+
+User subsequently confirmed v0.4.5 works on the main installation and requested publication.

@@ -2,8 +2,6 @@
 
 For Traktor Pro.
 
-**Local v0.4.5 test build:** fixes Smartlist Master controls after text-field switches. See [test results](docs/v045-test-results.txt). This branch is not published; the download below remains the public v0.4.4 release.
-
 Find your next track with **Smart Lists that follow the master deck** and **Advanced Search for Track Collection and Beatport**.
 
 An unofficial community extension for **Traktor Pro 4.5.1 build 21 · Windows x64**.
@@ -23,7 +21,7 @@ Please still **back up your collection and settings before installing**. The ori
 
 ## Download
 
-**[Download TraktorDynamicPatcher.exe](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/download/v0.4.4/TraktorDynamicPatcher.exe)** · [Release notes and checksum](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/tag/v0.4.4)
+**[Download TraktorDynamicPatcher.exe](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/download/v0.4.5/TraktorDynamicPatcher.exe)** · [Release notes and checksum](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/tag/v0.4.5)
 
 You only need this single EXE (about 300 KB). Its extension DLL is embedded. Source archives and build files are for developers. Other Traktor builds and macOS are unsupported.
 
