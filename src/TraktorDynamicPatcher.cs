@@ -100,7 +100,7 @@ public static class PatcherCore {
 public sealed class PatcherWindow:Form {
  TextBox folder=new TextBox();Label status=new Label();Button action=new Button(),browse=new Button(),verify=new Button(),update=new Button();bool remove;CheckBox smart=new CheckBox(),advanced=new CheckBox();
  int Selection(){return (smart.Checked?1:0)|(advanced.Checked?2:0);}
- public PatcherWindow(){Text="Traktor Dynamic Smart Lists — Patcher";ClientSize=new Size(730,365);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;Font=new Font("Segoe UI",10);StartPosition=FormStartPosition.CenterScreen;
+ public PatcherWindow(){Text="Traktor Dynamic Smart Lists — Patcher";ClientSize=new Size(730,410);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;Font=new Font("Segoe UI",10);StartPosition=FormStartPosition.CenterScreen;
   Controls.Add(new Label{Text="Extensions for Traktor 4.5.1",Font=new Font("Segoe UI",15,FontStyle.Bold),Location=new Point(22,20),AutoSize=true});
   Controls.Add(new Label{Text="Uses your normal collection and settings. Saves a copy of the original executable.\r\nRun this patcher again to update or remove the patch.",Location=new Point(24,65),Size=new Size(680,48)});
   folder.SetBounds(24,128,565,28);folder.Text=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Native Instruments","Traktor Pro 4");Controls.Add(folder);
