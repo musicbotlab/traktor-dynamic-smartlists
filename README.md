@@ -6,6 +6,8 @@ Find your next track with **Smart Lists that follow the master deck** and **Adva
 
 An unofficial community extension for **Traktor Pro 4.5.1 build 21 · Windows x64**.
 
+![Dynamic Smart Lists and Advanced Search: follow the master track or search Collection and Beatport, with either feature installed separately or together](docs/images/feature-overview.png)
+
 **Two features. Install either one separately, or both together.**
 
 | Feature | What it does |
@@ -48,7 +50,9 @@ Create a Recommendation List that follows the master track:
 5. Optionally add **Genre → is** or **contains**, and tick **Master**.
 6. Click **OK**. Load a track, make its deck **MASTER**, and select your Recommendation List.
 
-![Recommendation List using Master BPM, Key and Genre](docs/images/recommendation-master-v022.png)
+![Recommendation List with BPM is around, Key is matching and Genre is, using Master values](docs/images/smartlist-master.png)
+
+This example uses **Current** for BPM and Key. Choose **Original** in either dropdown if you prefer the track's stored metadata. The checked Master boxes make the rules follow the master track; the blank Genre value is expected while Master is enabled.
 
 Results refresh automatically as the master track changes. Traktor's native operators provide BPM tolerance, harmonic matching and text comparisons. Leave **Master** unchecked to use the normal fixed-value controls.
 
@@ -60,6 +64,14 @@ Results refresh automatically as the master track changes. Traktor's native oper
 
 Start with BPM and Key. Genre can narrow results sharply if tags are inconsistent. A master clock alone does not supply track metadata: a loaded deck must be master. Missing required metadata returns no matches. Existing token-based lists remain supported; no tokens need to be typed manually.
 
+### Combine Master values with normal rules
+
+You can mix dynamic conditions and ordinary fixed rules in the same Smartlist. In this example, BPM, Key, Genre and Artist follow the master track, while Label and Remixer use typed text. Release Date and Play Count retain their ordinary native controls.
+
+![Expanded Smartlist combining Master values with fixed Label, Remixer, Release Date and Play Count conditions](docs/images/smartlist-mixed-rules.png)
+
+This is an illustration of the available controls, not a required recommendation recipe. With **Match all conditions** enabled, every row must match; the extra restrictions can easily produce zero results. Start with fewer rows and add conditions as needed. Release Date and Play Count are normal Traktor filters, not additional Master fields.
+
 ## Advanced Search
 
 Select the source first:
@@ -67,11 +79,23 @@ Select the source first:
 - **Track Collection:** select your collection, then open **Search In → Advanced** from the search bar's filter menu.
 - **Beatport:** select **Beatport → Search**, then **Search In → Advanced**. You can also right-click **Search directly under Beatport** and choose **Advanced Search**.
 
+**From the search-bar menu:** click the small dropdown beside the magnifying glass and choose **Advanced**. The screenshot shows Track Collection selected.
+
+![Search-bar dropdown with Advanced at the top while Track Collection is selected](docs/images/collection-advanced-menu.png)
+
+**Beatport shortcut:** expand Beatport, then right-click its **Search** entry and choose **Advanced Search**.
+
+![Advanced Search command on the Search entry directly under Beatport](docs/images/beatport-search-shortcut.png)
+
 1. Fill in any combination of **Artist, Title, BPM, Key, Mix, Genre and Label**.
 2. Enter a **single BPM**; Traktor supplies its usual search range.
 3. To use the master track, tick **Master** beside Artist, BPM, Key, Genre or Label. For BPM and Key, choose **Original** or **Current**. The fixed entry is cleared while Master is enabled.
 4. Click **Search**. All entered conditions must match (**AND**); blank fields are ignored.
 5. To reset, click **Clear**, then **Search**. An empty search is allowed.
+
+![Beatport Advanced Search combining fixed Artist and Label with Master Current BPM and Original Key](docs/images/advanced-search-master.png)
+
+Here, **Sandy Rivera** and **Defected** are fixed Artist and Label entries, while BPM uses the master's **Current** value and Key uses its **Original** value. Blank Title, Mix and Genre fields are ignored. The same dialog layout is available for Track Collection.
 
 For example, try **BPM 174**, **Key A Minor**, and a genre matching your source's tags. Collection uses native BPM and harmonic-key operators. Beatport uses its catalogue BPM range and exact key-name matching; its range can differ from Collection. There is no separate tolerance or half-tempo setting.
 

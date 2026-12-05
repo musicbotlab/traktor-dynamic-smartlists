@@ -2,6 +2,8 @@
 
 Two features for **Traktor Pro 4.5.1 build 21 on Windows x64**. Install either one separately, or both together.
 
+![Dynamic Smart Lists and Advanced Search](https://raw.githubusercontent.com/musicbotlab/traktor-dynamic-smartlists/main/docs/images/feature-overview.png)
+
 Download **TraktorDynamicPatcher.exe** from the assets below. This lightweight standalone patcher is about 300 KB and includes the extension DLL. You do not need the source archives or additional downloads.
 
 ## Dynamic Smart Lists

@@ -2,6 +2,8 @@
 
 Hi everyone! I've made a lightweight patch to the existing Traktor executable that adds two things I wanted: recommendation Smart Lists that follow the master track, and an Advanced Search dialog for your collection and Beatport. **You can install either feature separately, or both together.**
 
+![Dynamic Smart Lists and Advanced Search for Traktor](images/feature-overview.png)
+
 **Dynamic Smart Lists**
 
 Tick **Master** beside a Smartlist rule to use metadata from the master track instead of a fixed value. For example:
