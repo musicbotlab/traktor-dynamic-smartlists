@@ -46,7 +46,7 @@ static bool attachContextListener(void*owner){
 static void appendAdvancedTreeCommand(void*menu){((int(*)(void*,const char*,bool,int))(base+0x1e0d480))(menu,"Advanced Search",false,ADVANCED_TREE_COMMAND);}
 static bool advancedContextBuilder(void*owner,int source,bool tree,int selection,void*menu){
  bool added=menu&&beatportSearchContext(owner,source,tree)&&attachContextListener(owner);
- if(added){appendAdvancedTreeCommand(menu);((void(*)(void*))(base+0x1e0d990))(menu);}
+ if(added)appendAdvancedTreeCommand(menu);
  // Prepend before Traktor appends Import to Collection / Import to Playlists.
  bool result=originalContextBuilder(owner,source,tree,selection,menu);
  return added||result;

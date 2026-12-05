@@ -1,4 +1,28 @@
 static int treeFallbackCalls;
+__declspec(dllexport) DWORD WINAPI AdvancedRenderingTests(void*unused){
+ char path[MAX_PATH];GetModuleFileNameA(module,path,MAX_PATH);char*slash=strrchr(path,'\\');if(!slash)return 1;strcpy(slash+1,"advanced-rendering-tests.txt");FILE*f=fopen(path,"w");if(!f)return 2;setvbuf(f,0,_IONBF,0);
+ void*savedForm=nativeFormObject;AdvancedFilters saved=editing;unsigned char*object=calloc(1,0x800);fprintf(f,"Constructing native dialog shell\n");((void*(*)(void*))(base+0xacdcc0))(object);void*form=object+0x380;fprintf(f,"Constructing native form\n");((void*(*)(void*))(base+0x1e0bfc0))(form);*(void**)((char*)form+0x78)=*(void**)(object+0x48);fprintf(f,"Loading native controls\n");
+ void*ioVt[16];for(int i=0;i<16;i++)ioVt[i]=formNop;ioVt[2]=formRead;FormInput io={.vt=ioVt,.status=1,.bytes=nativeFormData,.len=sizeof(nativeFormData)};struct{void*vt;FormInput*io;int little;}reader={0,&io,1};
+ bool ok=((bool(*)(void*,void*))(base+0x1e16ba0))(form,&reader);fprintf(f,"Native serialized form loading without showing a window: %s\n",ok?"PASS":"FAIL");
+ if(!ok){fclose(f);return 3;}nativeFormObject=form;memset(&editing,0,sizeof(editing));
+ static void*listenerVt[]={nativeControlEvent};static struct{void**vt;}listener={listenerVt};nglInitSource(2,&listener);nglInitSource(3,&listener);
+ bool layout=true,selection=true;int payload[6]={0};
+ for(int cycle=0;cycle<100;cycle++)for(int i=2;i<=3;i++){
+  nativeControlEvent(0,200+i,0x186a1,0);void*entry=nglControl(100+i),*menu=nglControl(500+i);int y=48+i*40,rect[4]={100,y,450,y+32},zero[4]={0};
+  layout=layout&&!memcmp((char*)menu+0x48,rect,16)&&!memcmp((char*)entry+0x48,zero,16)&&*((unsigned char*)menu+0x95)&&!*((unsigned char*)entry+0x95);
+  for(int choice=0;choice<2;choice++){
+   payload[4]=choice;int before[4];memcpy(before,(char*)menu+0x48,16);nativeControlEvent(0,500+i,0x186a1,payload);
+   selection=selection&&editing.useCurrent[i]==(choice==1)&&!memcmp(before,(char*)menu+0x48,16);
+   *(int*)((char*)menu+0x1e0+0x174)=choice;((void(*)(void*))(base+0xac3b50))(menu);
+   const Str*caption=(void*)((char*)menu+0x118);if(cycle==0)fprintf(f,"field=%d choice=%d caption=%s rect=%d,%d,%d,%d before=%d,%d,%d,%d sizing=%d\n",i,choice,chars(caption),integer((uintptr_t)menu+0x48),integer((uintptr_t)menu+0x4c),integer((uintptr_t)menu+0x50),integer((uintptr_t)menu+0x54),before[0],before[1],before[2],before[3],integer((uintptr_t)menu+0xe8));selection=selection&&!strcmp(chars(caption),choice?"Current":"Original")&&!memcmp(before,(char*)menu+0x48,16);
+  }
+  nativeControlEvent(0,200+i,0x186a1,0);layout=layout&&!memcmp((char*)entry+0x48,rect,16)&&!memcmp((char*)menu+0x48,zero,16)&&*((unsigned char*)entry+0x95)&&!*((unsigned char*)menu+0x95);
+  uintptr_t begin=ptr((uintptr_t)menu+0x1e0+0x158),end=ptr((uintptr_t)menu+0x1e0+0x160);layout=layout&&end-begin==16;
+ }
+ fprintf(f,"200 native Master on/off cycles: fixed row rectangles, one visible value control, two popup items: %s\n",layout?"PASS":"FAIL");
+ fprintf(f,"400 selections: state-only listener, native Original/Current caption and unchanged rectangle: %s\n",selection?"PASS":"FAIL");
+ nativeFormObject=savedForm;editing=saved;/* Keep the hidden shell for process teardown, matching production reuse. */fclose(f);return layout&&selection?0:4;
+}
 static unsigned char treeFallbackProbe(void*self,int id,int kind,void*payload){treeFallbackCalls++;return 7;}
 static bool treeNativeMenuProbe(void*owner,int source,bool tree,int selection,void*menu){
  ((int(*)(void*,const char*,bool,int))(base+0x1e0d480))(menu,"Import to Collection",false,0x15bd);
@@ -11,8 +35,8 @@ static bool testExactTreeMenu(void){
  const char*paths[]={"$BEATPORT\aSearch","$BEATPORT\aOffline Library","$BEATPORT\aCurated Playlists","$BEATPORT\aTop 100","$BEATPORT\aTop 100\aDrum & Bass"};
  for(int i=0;i<5;i++){
   Str path=view(paths[i]);memcpy(tree+0x698,&path,sizeof(path));void*menu=((void*(*)(size_t))(base+0x2a2b9b0))(0x1d8);((void*(*)(void*))(base+0x1e0c470))(menu);
-  bool built=advancedContextBuilder(owner,30,true,0,menu);uintptr_t begin=ptr((uintptr_t)menu+0x158),end=ptr((uintptr_t)menu+0x160);int count=(int)((end-begin)/8);ok=ok&&built&&count==(i?2:4);
-  if(i==0)ok=ok&&integer(ptr(begin)+0x60)==ADVANCED_TREE_COMMAND&&integer(ptr(begin+16)+0x60)==0x15bd&&integer(ptr(begin+24)+0x60)==0x15c4;
+  bool built=advancedContextBuilder(owner,30,true,0,menu);uintptr_t begin=ptr((uintptr_t)menu+0x158),end=ptr((uintptr_t)menu+0x160);int count=(int)((end-begin)/8);ok=ok&&built&&count==(i?2:3);
+  if(i==0)ok=ok&&integer(ptr(begin)+0x60)==ADVANCED_TREE_COMMAND&&integer(ptr(begin+8)+0x60)==0x15bd&&integer(ptr(begin+16)+0x60)==0x15c4;
   else ok=ok&&integer(ptr(begin)+0x60)==0x15bd;
   ((void(*)(void*,int))(*(uintptr_t**)menu)[0])(menu,1);
  }

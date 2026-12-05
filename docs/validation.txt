@@ -208,3 +208,30 @@ Production installation and collection untouched. No publication.
 PASS: 17 patcher checks and upgrade/reversal from v0.4.1-test.
 Patcher SHA256: b013e3832e763960435a5d7320e065798ae635cd346bd74da33cfc6b87b38655
 Native DLL SHA256: ec97b6de80f0924c17e152581bffdeb91a089fdd9862c044f35e65589e3ef7db
+
+
+v0.4.3-test Advanced Search redraw changes - 5 December 2026
+User confirmed patching and features of v0.4.2 work, but reported intermittent
+Original/Current duplication and a faint light line on the context menu.
+Selection no longer hides/moves/restyles controls from inside native popup
+dispatch. Native ButtonMenu caption following is enabled; native code updates
+it after listener dispatch. Popup styling is applied once during setup.
+Master toggles hide before moving, set position before showing, avoid unchanged
+rectangle writes, close the source popup before hiding and repaint the form.
+The added context-menu separator is removed: three contiguous command rows.
+PASS: actual native form/control construction in isolated app without display.
+PASS: 200 Master on/off event cycles, one visible value control, correct fixed
+row rectangles and exactly two popup items. 400 selections retain geometry
+and resolve native Original/Current captions correctly.
+PASS: Master resolution/persistence, exact Search menu and native command order.
+PASS: query-only Collection/Beatport regression and Smart List BPM/Key models.
+PASS: 17 patcher checks and upgrade/removal from v0.4.2-test.
+Diagnostic development: a standalone form without its native dialog shell
+failed during construction; recreating the production dialog shell fixed it.
+A caption assertion initially read offset f0 (property), corrected to 118
+(the actual string). Final native control checks all passed.
+No visual reproduction/screenshot comparison was made. These changes target
+the reported glitches; disappearance of the duplicate pixels and faint line
+remains for user verification. No production install or publication.
+Patcher SHA256: 365ff321ea33cd7f1c8b92e2f509a101a015ef4a95d09371dfc893738f0a5533
+Native DLL SHA256: 0d074ee45d39a5ed9aba7fb573c2918e04c353b9888585b1efbc46fa0e0a2b5e

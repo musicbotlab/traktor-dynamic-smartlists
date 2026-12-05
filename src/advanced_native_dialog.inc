@@ -10,17 +10,30 @@ static void nglText(int id,const char*text,bool edit){void*c=nglControl(id);if(!
 static void nglEnable(int id,bool enabled){void*c=nglControl(id);if(c){*((unsigned char*)c+0x55e)=!enabled;*((unsigned char*)c+0x55f)=1;((void(*)(void*,bool))(*(uintptr_t**)c)[11])(c,enabled);}}
 static void nglCheck(int id,bool checked){void*c=nglControl(id);if(c)((void(*)(void*,int))(base+0x1e02ea0))(c,checked?1:0);}
 static void nglRead(int id,char*out,size_t n){void*c=nglControl(id);const Str*s=c?((const Str*(*)(void*))(base+0x1deaa10))(c):0;if(!s||s->len>=n){*out=0;return;}memcpy(out,chars(s),s->len);out[s->len]=0;size_t len=strlen(out);while(len&&((unsigned char)out[len-1]<=32))out[--len]=0;char*first=out;while(*first&&((unsigned char)*first<=32))first++;if(first!=out)memmove(out,first,strlen(first)+1);}
-static void nglVisibleRect(void*c,bool visible,int*rect){if(!c)return;int empty[4]={0};controlBool(c,12,visible);controlRect(c,visible?rect:empty);}
+static void nglVisibleRect(void*c,bool visible,int*rect){
+ if(!c)return;int empty[4]={0};int*target=visible?rect:empty;
+ // Remove the old drawing before moving; never expose a zero-sized control.
+ if(!visible)controlBool(c,12,false);
+ if(memcmp((char*)c+0x48,target,16))controlRect(c,target);
+ if(visible)controlBool(c,12,true);
+}
+static void nglRepaintForm(void){if(nativeFormObject)((void(*)(void*,bool))(*(uintptr_t**)nativeFormObject)[0xa0/8])(nativeFormObject,false);}
 static void nglRefreshMaster(int i){
  bool master=editing.useMaster[i],source=master&&(i==2||i==3);int y=48+i*40,rect[4]={100,y,450,y+32};
  void*entry=nglControl(100+i),*menu=(i==2||i==3)?nglControl(500+i):0;
+ // A popup may still be open when Master is toggled off. Close it before
+ // hiding its button so no popup pixels survive the control transition.
+ if(menu&&!source&&*((unsigned char*)menu+0x95))((void(*)(void*,bool))(base+0x1e0df80))((char*)menu+0x1e0,true);
+ if(source&&menu){((void(*)(void*,int))(base+0x1e02ea0))(menu,editing.useCurrent[i]?1:0);Str caption=view(editing.useCurrent[i]?"Current":"Original");((void(*)(void*,Str*))(base+0x1e04dc0))(menu,&caption);}
  nglEnable(100+i,!master);nglVisibleRect(entry,!source,rect);nglVisibleRect(menu,source,rect);
- if(source&&menu){((void(*)(void*,int))(base+0x1e02ea0))(menu,editing.useCurrent[i]?1:0);Str caption=view(editing.useCurrent[i]?"Current":"Original");((void(*)(void*,Str*))(base+0x1e04dc0))(menu,&caption);((void(*)(void*,int))(base+0xb93220))(nativeFormObject,500+i);}
  if(advancedMasterField(i))nglCheck(200+i,master);
 }
 static void nglInitSource(int i,void*listener){
  void*c=nglControl(500+i);if(!c)return;void*menu=(char*)c+0x1e0;((void(*)(void*,int))(*(uintptr_t**)menu)[5])(menu,500+i);
  const char*names[]={"Original","Current"};for(int j=0;j<2;j++){int index=((int(*)(void*))(base+0x1e0d510))(menu);((bool(*)(void*,int,const char*,void*))(base+0x1e19420))(menu,index,names[j],0);}
+ // Native ButtonMenu updates its caption after delivering a selection event.
+ *((unsigned char*)c+0x3bc)=1;
+ ((void(*)(void*,int))(base+0xb93220))(nativeFormObject,500+i);
  ((void(*)(void*,void*))(*(uintptr_t**)c)[0xe8/8])(c,listener);
 }
 static bool nativeAccept(void){
@@ -36,11 +49,11 @@ static bool nativeAccept(void){
 static bool nativeDialogAccept(void*self){return nativeAccept();}
 static unsigned char nativeControlEvent(void*self,int id,int kind,void*value){
  if(kind!=0x186a1)return 0;
- if(id>=200&&id<207){int i=id-200;if(!advancedMasterField(i))return 0;editing.useMaster[i]=!editing.useMaster[i];if(editing.useMaster[i])editing.useCurrent[i]=false;nglText(100+i,"",true);nglRefreshMaster(i);return 1;}
- if((id==502||id==503)&&value){int i=id-500;if(!editing.useMaster[i])return 0;int selected=integer((uintptr_t)value+0x10);if(selected<0||selected>1)return 0;editing.useCurrent[i]=selected==1;nglRefreshMaster(i);return 1;}
+ if(id>=200&&id<207){int i=id-200;if(!advancedMasterField(i))return 0;editing.useMaster[i]=!editing.useMaster[i];if(editing.useMaster[i])editing.useCurrent[i]=false;nglText(100+i,"",true);nglRefreshMaster(i);nglRepaintForm();return 1;}
+ if((id==502||id==503)&&value){int i=id-500;if(!editing.useMaster[i])return 0;int selected=integer((uintptr_t)value+0x10);if(selected<0||selected>1)return 0;editing.useCurrent[i]=selected==1;return 1;}
  if(id==10){nativeAccept();return 1;}
  if(id==11){((bool(*)(void*))(base+0xadad50))(nativeDialogObject);return 1;}
- if(id==12){for(int i=0;i<7;i++){editing.useMaster[i]=editing.useCurrent[i]=false;nglText(100+i,"",true);nglRefreshMaster(i);}nglText(300,"",false);return 1;}
+ if(id==12){for(int i=0;i<7;i++){editing.useMaster[i]=editing.useCurrent[i]=false;nglText(100+i,"",true);nglRefreshMaster(i);}nglText(300,"",false);nglRepaintForm();return 1;}
  return 0;
 }
 static void showAdvanced(void*browser){
