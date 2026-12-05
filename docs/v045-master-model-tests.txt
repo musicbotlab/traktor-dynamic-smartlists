@@ -1,0 +1,2 @@
+BPM: native class, fixed value, original/current tokens, fixed reset, legacy value: PASS
+Key: native class, fixed value, original/current tokens, fixed reset, legacy value: PASS

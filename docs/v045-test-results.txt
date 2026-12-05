@@ -1,0 +1,42 @@
+v0.4.5 local Smartlist field refresh test - 5 December 2026
+
+Native path traced from installed Traktor 4.5.1 build 21:
+SmartListRow ctor acd900 subscribes the selected-field property to callback
+vtable 32079c0, invoke slot +10 -> ad2150. That callback only restores focus.
+The separate value-model-change signal uses vtable 3207a30, invoke ad2370 ->
+acfff0, which rebinds controls and calls ae4190 (the existing layout hook).
+Text-to-text switches can reuse a model and skip the second signal entirely.
+Fix: preserve the native selected-field callback and schedule a one-shot UI
+thread refresh after all selection/model notifications settle. Reuse existing
+controls; coalesce pending rows; destroyed rows are removed from the registry.
+Clear a recognised dynamic text token when leaving for an unsupported field;
+retarget it when switching between supported text fields. Ordinary text stays.
+
+Baseline reproduced on isolated v0.4.4, one reused row in an unsaved Smartlist:
+Producer -> Artist: no Master control. Same row -> BPM: Master appears.
+No list saved; no production installation or collection changed.
+
+Corrected isolated UI checked, same unsaved row:
+Producer -> Artist shows unchecked Master.
+Artist Master checked -> Label remains checked and retargets the text rule.
+Checked Label -> Mix removes Master and restores empty native text input.
+Mix -> Label shows unchecked Master without a stale token/overlay.
+Label -> BPM shows numeric input; Master Original and Current both selectable.
+BPM Master Current -> Key returns fixed 1m with Master unchecked.
+Key Master Original and Current both selectable. No duplicate controls visible.
+Temporary rules cancelled. These are dialog checks, not a saved-list playback soak.
+
+Native checks on final helper logic: PASS
+3,000 owned text resolve/destroy cycles; actual autocomplete models; parser,
+save/reload, missing values; supported-field retargets; Genre Master.
+100 transition cycles verify Artist/Label token values, unsupported token reset,
+and preservation of a long fixed text value. Native empty text correctly returns
+false/tag -1; the initial assertion wrongly expected a successful empty string.
+BPM/Key native classes, fixed values, Original/Current and legacy values: PASS.
+Advanced Master choices, context-menu scope/order and query-only regression:
+PASS; no catalogue request submitted.
+Upgrade/removal from published v0.4.4: PASS; EXE and original backup unchanged.
+Final installer checks: PASS all 17 install/remove/feature-selection checks.
+Release EXE SHA256: ca4efd8620972bdc33694b599b2cd477c6706df69a95468bd0ff9e64f15c8edd
+Native DLL SHA256: 3fd3c609e71295fbc59530d19ec8f8261cd972f3574f79fa86d5405c152e601f
+Live installed DLL still matches v0.4.4 (8d1420eb...); no live update performed.

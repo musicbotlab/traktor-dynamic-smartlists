@@ -23,5 +23,16 @@ __declspec(dllexport) DWORD WINAPI MasterTextTests(void*unused){
   fprintf(f,"%s (%s, attr %d): 600 owned resolve/destroy cycles; parser/save/reload; missing value; actual autocomplete checkbox support, dynamic/fixed reset, field retarget: %s\n",d->name,attribute?chars(attribute):"INVALID",d->attr,ok?"PASS":"FAIL");if(!ok)failed++;
  }
  void*genre=0;((void*(*)(void*,void**))(base+0xcb3940))(0,&genre);bool genreOk=genre&&rowSupportsMaster(10,genre);if(genre){uintptr_t*vt=*(uintptr_t**)genre;Var v={0};v.tag=-1;replaceStringCopy(&v,"[GENRE]");((void(*)(void*,Var*))vt[7])(genre,&v);((void(*)(Var*))(base+0x82e960))(&v);genreOk=genreOk&&textMaster(genre,10);((void(*)(void*,int))vt[0])(genre,1);}fprintf(f,"Genre actual autocomplete model: checkbox support and Master toggle: %s\n",genreOk?"PASS":"FAIL");if(!genreOk)failed++;
+ void*transition=0;((void*(*)(void*,void**))(base+0xcb3940))(0,&transition);bool transitions=transition!=0;
+ if(transition){uintptr_t*vt=*(uintptr_t**)transition;
+  for(int cycle=0;cycle<100;cycle++){
+   Var value={0};value.tag=-1;replaceStringCopy(&value,"[ARTIST]");((void(*)(void*,Var*))vt[7])(transition,&value);((void(*)(Var*))(base+0x82e960))(&value);
+   retargetTextMaster(transition,13);transitions=transitions&&textMaster(transition,13);
+   retargetTextMaster(transition,2);transitions=transitions&&textMaster(transition,2);
+   clearTextMaster(transition);Var out={0};out.tag=-1;bool read=((bool(*)(void*,Var*))vt[8])(transition,&out);if(cycle==0)fprintf(f,"cleared read=%d tag=%d len=%zu\n",read,out.tag,out.tag==3?((Str*)&out)->len:0);transitions=transitions&&(!read||out.tag==-1||(out.tag==3&&((Str*)&out)->len==0));((void(*)(Var*))(base+0x82e960))(&out);
+   value.tag=-1;replaceStringCopy(&value,"Fixed text must survive field switches");((void(*)(void*,Var*))vt[7])(transition,&value);((void(*)(Var*))(base+0x82e960))(&value);
+   clearTextMaster(transition);retargetTextMaster(transition,13);out.tag=-1;read=((bool(*)(void*,Var*))vt[8])(transition,&out);transitions=transitions&&read&&out.tag==3&&!strcmp(chars((Str*)&out),"Fixed text must survive field switches");((void(*)(Var*))(base+0x82e960))(&out);
+  }((void(*)(void*,int))vt[0])(transition,1);
+ }fprintf(f,"100 autocomplete transition cycles: Artist/Label token retarget, unsupported-field token reset, fixed text preserved: %s\n",transitions?"PASS":"FAIL");if(!transitions)failed++;
  Context before={.valid=true},after=before;strcpy(after.text[0],"Changed artist metadata");bool changed=!sameContext(&before,&after);fprintf(f,"Additional text metadata change detection: %s\n",changed?"PASS":"FAIL");if(!changed)failed++;fclose(f);return failed?3:0;
 }

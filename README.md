@@ -2,6 +2,8 @@
 
 For Traktor Pro.
 
+**Local v0.4.5 test build:** fixes Smartlist Master controls after text-field switches. See [test results](docs/v045-test-results.txt). This branch is not published; the download below remains the public v0.4.4 release.
+
 Find your next track with **Smart Lists that follow the master deck** and **Advanced Search for Track Collection and Beatport**.
 
 An unofficial community extension for **Traktor Pro 4.5.1 build 21 · Windows x64**.

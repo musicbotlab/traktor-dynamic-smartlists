@@ -2,8 +2,10 @@
 typedef struct {void **vt;int unused,status;const unsigned char *bytes;size_t len,pos;} MasterInput;
 static intptr_t masterRead(MasterInput*i,void*out,size_t n){size_t left=i->len-i->pos;if(n>left){n=left;i->status=3;}memcpy(out,i->bytes+i->pos,n);i->pos+=n;return n;}
 static intptr_t masterNop(void *a,...){return 0;}
-typedef struct {void **vt;void *row;int rect[4][4];bool haveRects,attached,wasMaster,visible[4];void *valueModel;int attribute;} MasterRow;
+typedef struct {void **vt;void *row;int rect[4][4];bool haveRects,attached,wasMaster,visible[4];void *valueModel;int attribute;bool fieldPending;} MasterRow;
 static MasterRow masterRows[128];
+static UINT_PTR masterFieldTimer;
+static void (*originalFieldChanged)(void*);
 static void *(*originalRowCtor)(void*,void*,void*);
 static void *(*originalRowDestroy)(void*,int);
 static void (*originalRowLayout)(void*);
@@ -40,6 +42,11 @@ static void retargetTextMaster(void*model,int attr){
  }
  ((void(*)(Var*))(base+0x82e960))(&v);
 }
+static void clearTextMaster(void*model){
+ Var old={0};old.tag=-1;bool read=((bool(*)(void*,Var*))(*(uintptr_t**)model)[8])(model,&old);
+ if(read&&old.tag==3&&token((Str*)&old)){Var empty={0};empty.tag=-1;replaceStringCopy(&empty,"");((void(*)(void*,Var*))(*(uintptr_t**)model)[7])(model,&empty);((void(*)(Var*))(base+0x82e960))(&empty);}
+ ((void(*)(Var*))(base+0x82e960))(&old);
+}
 static void masterRowLayout(void *row){
  MasterRow*r=masterRow(row,false);int ids[]={3,4,6,5};
  if(r&&r->haveRects)for(int i=0;i<4;i++)controlRect(rowControl(row,ids[i]),r->rect[i]);
@@ -54,6 +61,7 @@ static void masterRowLayout(void *row){
  // A checked text rule follows a change to another supported text field.
  int previousAttribute=r->attribute;r->attribute=attr;
  if(previousAttribute&&previousAttribute!=attr&&supported&&masterFieldToken(attr)>=3)retargetTextMaster(model,attr);
+ if(previousAttribute&&previousAttribute!=attr&&!supported&&model)clearTextMaster(model);
  bool checked=supported&&(masterFieldToken(attr)>=3?textMaster(model,attr):(m&&m->mode));
  if(check)((void(*)(void*,int))(base+0x1e02ea0))(check,checked?1:0);
  if(!supported){int empty[4]={0};controlBool(source,12,false);controlRect(source,empty);controlBool(blank,12,false);if(r->wasMaster){for(int i=0;i<4;i++)controlBool(rowControl(row,ids[i]),12,r->visible[i]);r->wasMaster=false;}if(m&&m->mode){m->mode=0;((void(*)(void*))modelOriginals[kind][4])(model);}return;}
@@ -115,13 +123,28 @@ static void *masterRowCtor(void *row,void *vm,void *provider){
   }masterRowLayout(row);}return result;
 }
 static void *masterRowDestroy(void *row,int flags){MasterRow*r=masterRow(row,false);void*result=originalRowDestroy(row,flags);if(r)memset(r,0,sizeof(*r));return result;}
+static void CALLBACK masterFieldRefresh(HWND hwnd,UINT message,UINT_PTR id,DWORD tick){
+ KillTimer(0,id);masterFieldTimer=0;
+ for(int i=0;i<128;i++){MasterRow*r=masterRows+i;if(r->row&&r->fieldPending){r->fieldPending=false;masterRowLayout(r->row);}}
+}
+static void masterFieldChanged(void*listener){
+ // The native selected-field subscription only restores focus. Its separate
+ // value-model-change subscription performs layout, and does not fire when
+ // two fields reuse the same editor model. Wait until both notifications have
+ // settled before resolving the selected attribute and current value model.
+ originalFieldChanged(listener);
+ MasterRow*r=masterRow(*(void**)((char*)listener+8),false);if(!r)return;
+ r->fieldPending=true;if(!masterFieldTimer)masterFieldTimer=SetTimer(0,0,10,masterFieldRefresh);
+}
 static bool installMasterRows(void){
+ if(*(uintptr_t*)(base+0x32079c0+0x10)!=base+0xad2150)return false;
  if(*(uintptr_t*)(base+0x3205df0+0x130)!=base+0x1e16ba0)return false;
  originalRowLoad=vtableReplace(base+0x3205df0+0x130,masterRowLoad);
  originalRowLayout=hook(0xae4190,10,masterRowLayout);
  originalRowCtor=hook(0xacd900,8,masterRowCtor);
  originalRowDestroy=hook(0xad19c0,10,masterRowDestroy);
- return originalRowLoad&&originalRowLayout&&originalRowCtor&&originalRowDestroy;
+ originalFieldChanged=vtableReplace(base+0x32079c0+0x10,masterFieldChanged);
+ return originalRowLoad&&originalRowLayout&&originalRowCtor&&originalRowDestroy&&originalFieldChanged;
 }
 __declspec(dllexport) DWORD WINAPI MasterDiagnostics(void *unused){
  char path[MAX_PATH];GetModuleFileNameA(module,path,MAX_PATH);char*slash=strrchr(path,'\\');if(!slash)return 1;strcpy(slash+1,"master-ui-diagnostics.txt");FILE*f=fopen(path,"w");if(!f)return 2;
