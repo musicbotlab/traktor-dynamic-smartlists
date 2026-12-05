@@ -4,12 +4,12 @@ __declspec(dllexport) DWORD WINAPI AdvancedRenderingTests(void*unused){
  void*savedForm=nativeFormObject;AdvancedFilters saved=editing;unsigned char*object=calloc(1,0x800);fprintf(f,"Constructing native dialog shell\n");((void*(*)(void*))(base+0xacdcc0))(object);void*form=object+0x380;fprintf(f,"Constructing native form\n");((void*(*)(void*))(base+0x1e0bfc0))(form);*(void**)((char*)form+0x78)=*(void**)(object+0x48);fprintf(f,"Loading native controls\n");
  void*ioVt[16];for(int i=0;i<16;i++)ioVt[i]=formNop;ioVt[2]=formRead;FormInput io={.vt=ioVt,.status=1,.bytes=nativeFormData,.len=sizeof(nativeFormData)};struct{void*vt;FormInput*io;int little;}reader={0,&io,1};
  bool ok=((bool(*)(void*,void*))(base+0x1e16ba0))(form,&reader);fprintf(f,"Native serialized form loading without showing a window: %s\n",ok?"PASS":"FAIL");
- if(!ok){fclose(f);return 3;}nativeFormObject=form;memset(&editing,0,sizeof(editing));
+ if(!ok){fclose(f);return 3;}nativeFormObject=form;*((unsigned char*)form+0x1e1)=0;memset(&editing,0,sizeof(editing));
  static void*listenerVt[]={nativeControlEvent};static struct{void**vt;}listener={listenerVt};nglInitSource(2,&listener);nglInitSource(3,&listener);
  bool layout=true,selection=true;int payload[6]={0};
  for(int cycle=0;cycle<100;cycle++)for(int i=2;i<=3;i++){
-  nativeControlEvent(0,200+i,0x186a1,0);void*entry=nglControl(100+i),*menu=nglControl(500+i);int y=48+i*40,rect[4]={100,y,450,y+32},zero[4]={0};
-  layout=layout&&!memcmp((char*)menu+0x48,rect,16)&&!memcmp((char*)entry+0x48,zero,16)&&*((unsigned char*)menu+0x95)&&!*((unsigned char*)entry+0x95);
+  nativeControlEvent(0,200+i,0x186a1,0);void*entry=nglControl(100+i),*menu=nglControl(500+i);int y=48+i*40,rect[4]={100,y,450,y+32},sourceRect[4]={100,y+8,450,y+24},zero[4]={0};
+  layout=layout&&!memcmp((char*)menu+0x48,sourceRect,16)&&!memcmp((char*)entry+0x48,zero,16)&&*((unsigned char*)menu+0x95)&&!*((unsigned char*)entry+0x95);
   for(int choice=0;choice<2;choice++){
    payload[4]=choice;int before[4];memcpy(before,(char*)menu+0x48,16);nativeControlEvent(0,500+i,0x186a1,payload);
    selection=selection&&editing.useCurrent[i]==(choice==1)&&!memcmp(before,(char*)menu+0x48,16);

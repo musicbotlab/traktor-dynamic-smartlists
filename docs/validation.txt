@@ -235,3 +235,30 @@ the reported glitches; disappearance of the duplicate pixels and faint line
 remains for user verification. No production install or publication.
 Patcher SHA256: 365ff321ea33cd7f1c8b92e2f509a101a015ef4a95d09371dfc893738f0a5533
 Native DLL SHA256: 0d074ee45d39a5ed9aba7fb573c2918e04c353b9888585b1efbc46fa0e0a2b5e
+
+
+v0.4.4-test live rendering correction - 5 December 2026
+Live isolated UI reproduced duplicate arrows at initial display: the native
+16-pixel bitmap control had been assigned a 32-pixel rectangle. Corrected
+source menus to 16 native pixels, centered in each 32-pixel text-entry row.
+Live testing exposed a crash in v0.4.3's newly added form repaint call:
+Form::invalidate requires RECT*, unlike Control::invalidate(bool). Passing
+false caused a null rectangle dereference. Corrected signature and rectangle.
+Native rendering diagnostic now explicitly activates invalidation, preventing
+the inactive-form false negative that masked this call in earlier checks.
+PASS isolated live UI: BPM Master off/on, Current selection, Key Master on/off,
+single arrow and no duplicate row after tested interactions. Cancelled without
+saving a search. Final diagnostics: 200 toggle cycles, 400 native selections,
+Master resolution/persistence, exact tree context-menu scope/order, native
+Collection/Beatport query construction (no network call).
+PASS: 17 patcher checks; upgrade/removal from v0.4.2-test.
+Context-menu extra divider removed; earlier isolated visual check showed no
+extra bottom line, but native import entries were unavailable in that session.
+Complete signed-in menu appearance remains unconfirmed.
+Main installation remains v0.4.2-test (DLL ec97b6de...). Apply failed with
+Program Files access denied. No production install, collection/Smart List edit,
+or GitHub publication. Production was briefly opened normally and closed;
+all actual new dialog tests ran the isolated copy. Isolated settings restored.
+v0.4.3-test withdrawn; use v0.4.4-test.
+Patcher SHA256: 046e5978110c874c6178b71d248665dbac220bca6545297aca099204439de032
+Native DLL SHA256: 8d1420eb978edb01c2ab0af3bf6d0d9461ed2c50c3f875af488443e463402403

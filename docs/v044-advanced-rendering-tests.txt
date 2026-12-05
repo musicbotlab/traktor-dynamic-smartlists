@@ -1,0 +1,10 @@
+Constructing native dialog shell
+Constructing native form
+Loading native controls
+Native serialized form loading without showing a window: PASS
+field=2 choice=0 caption=Original rect=100,136,450,152 before=100,136,450,152 sizing=3
+field=2 choice=1 caption=Current rect=100,136,450,152 before=100,136,450,152 sizing=3
+field=3 choice=0 caption=Original rect=100,176,450,192 before=100,176,450,192 sizing=3
+field=3 choice=1 caption=Current rect=100,176,450,192 before=100,176,450,192 sizing=3
+200 native Master on/off cycles: fixed row rectangles, one visible value control, two popup items: PASS
+400 selections: state-only listener, native Original/Current caption and unchanged rectangle: PASS

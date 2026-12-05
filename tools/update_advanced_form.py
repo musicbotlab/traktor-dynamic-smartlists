@@ -49,7 +49,7 @@ for i, name in enumerate(["Artist", "Title", "BPM", "Key", "Mix", "Genre", "Labe
     if i in (0, 2, 3, 5, 6):
         rows.append(record(switch, 200+i, (466, y+6, 600, y+26)))
     if i in (2, 3):
-        rows.append(record(menu, 500+i, (100, y, 450, y+32)))
+        rows.append(record(menu, 500+i, (100, y+8, 450, y+24)))
 rows.append(record(label, 300, (20, 336, 600, 360), heading, ""))
 for ident in (12, 10, 11):
     rows.append(buttons[ident])

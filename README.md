@@ -1,8 +1,8 @@
 # Traktor Dynamic Smart Lists
 
-**Local v0.4.3-test: selectable extensions.** Public v0.3.2 is unchanged.
+**Local v0.4.4-test: selectable extensions.** Public v0.3.2 is unchanged.
 
-v0.4.3-test tidies the Advanced Search UI: Original/Current selection uses the native caption update without rebuilding its layout, Master toggles repaint the form, and the extra context-menu divider is removed. Native-control stress checks passed; the reported visual glitches still require a live visual check.
+v0.4.4-test fixes duplicate Original/Current drawing by using the native skin height and a correctly typed form repaint call. Isolated live checks of BPM and Key Master toggles and Current selection passed, alongside 200 toggle cycles, 400 selections and patcher upgrade/reversal checks. The extra context-menu divider is removed. Full signed-in menu appearance remains for confirmation. v0.4.3-test is withdrawn because its form repaint call could crash on Master toggles.
 
 Choose Dynamic Smart Lists, Advanced Search (Collection / Beatport), or both in the new patcher. Close Traktor, run as administrator, check the installation, leave both checked to preserve existing Smart Lists, then Update patch. On an unpatched installation use Apply patch. Later, use Apply selections to change features.
 

@@ -17,15 +17,19 @@ static void nglVisibleRect(void*c,bool visible,int*rect){
  if(memcmp((char*)c+0x48,target,16))controlRect(c,target);
  if(visible)controlBool(c,12,true);
 }
-static void nglRepaintForm(void){if(nativeFormObject)((void(*)(void*,bool))(*(uintptr_t**)nativeFormObject)[0xa0/8])(nativeFormObject,false);}
+static void nglRepaintForm(void){
+ if(!nativeFormObject)return;
+ // Form::invalidate takes a rectangle, unlike Control::invalidate(bool).
+ int rect[4]={0,0,620,406};((void(*)(void*,int*))(*(uintptr_t**)nativeFormObject)[0xa0/8])(nativeFormObject,rect);
+}
 static void nglRefreshMaster(int i){
- bool master=editing.useMaster[i],source=master&&(i==2||i==3);int y=48+i*40,rect[4]={100,y,450,y+32};
+ bool master=editing.useMaster[i],source=master&&(i==2||i==3);int y=48+i*40,rect[4]={100,y,450,y+32},sourceRect[4]={100,y+8,450,y+24};
  void*entry=nglControl(100+i),*menu=(i==2||i==3)?nglControl(500+i):0;
  // A popup may still be open when Master is toggled off. Close it before
  // hiding its button so no popup pixels survive the control transition.
  if(menu&&!source&&*((unsigned char*)menu+0x95))((void(*)(void*,bool))(base+0x1e0df80))((char*)menu+0x1e0,true);
  if(source&&menu){((void(*)(void*,int))(base+0x1e02ea0))(menu,editing.useCurrent[i]?1:0);Str caption=view(editing.useCurrent[i]?"Current":"Original");((void(*)(void*,Str*))(base+0x1e04dc0))(menu,&caption);}
- nglEnable(100+i,!master);nglVisibleRect(entry,!source,rect);nglVisibleRect(menu,source,rect);
+ nglEnable(100+i,!master);nglVisibleRect(entry,!source,rect);nglVisibleRect(menu,source,sourceRect);
  if(advancedMasterField(i))nglCheck(200+i,master);
 }
 static void nglInitSource(int i,void*listener){
