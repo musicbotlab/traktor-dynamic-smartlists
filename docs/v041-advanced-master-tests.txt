@@ -1,0 +1,9 @@
+Artist/Label/Genre plus original BPM/key: PASS
+Current BPM/key select different playing values: PASS
+Missing or overlong selected Artist/Label fails closed: PASS
+Source-specific persistence and legacy Original default: PASS (isolated INI only)
+Actual checkbox/dropdown event state and Clear: PASS (no UI displayed)
+Tree shortcut restricted to Beatport Search, not root/offline/track list: PASS
+Native tree menu contains the Advanced Search command: PASS
+Tree menu selection schedules the dialog; other events retain native handling: PASS (timer cancelled before display)
+Native search-form factory registration, lookup and destructor cleanup: PASS (no UI displayed)

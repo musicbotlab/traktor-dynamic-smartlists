@@ -30,11 +30,11 @@ __declspec(dllexport) DWORD WINAPI AdvancedRegressionTests(void*unused){
  fprintf(f,"Beatport SDK request construction: AND parameters, native BPM range, selected fields: %s (no network call)\n",params?"PASS":"FAIL");if(!params)failures++;
  if(r){void(*destroy)(void*)=(void*)GetProcAddress(GetModuleHandleW(L"libbeatport.dll"),"??1request@beatport@@QEAA@XZ");if(destroy){destroy(r);((void(*)(void*))(base+0x2a2b9f4))(r);}}
  destroyExpr(&markerExpr);EnterCriticalSection(&filtersLock);memcpy(advancedStates,old,sizeof(old));LeaveCriticalSection(&filtersLock);
- void*collection=0;((void*(*)(void*,void**))(base+0x84c7f0))((void*)(base+0x21d1da08),&collection);
+ void*collection=0;if(!unused)((void*(*)(void*,void**))(base+0x84c7f0))((void*)(base+0x21d1da08),&collection);
  if(collection){void*db=*(void**)((char*)collection+0x178);int(*countNative)(void*,Expr*)=originalCount?originalCount:(int(*)(void*,Expr*))(base+0xcf51b0);
   const char*manual[]={"$BPM ~ 174","$KEY ~ 1m","$GENRE % \"Drum & Bass\"","$BPM ~ 174 & $KEY ~ 1m & $GENRE % \"Drum & Bass\""};
   for(int c=0;c<4;c++){AdvancedFilters fcase={0};if(c==0||c==3)strcpy(fcase.value[2],"174");if(c==1||c==3)strcpy(fcase.value[3],"A Minor");if(c==2||c==3)strcpy(fcase.value[5],"Drum & Bass");Expr tree;bool built=collectionTree(&tree,&fcase);int result=built?countNative(db,&tree):-1;if(built)destroyExpr(&tree);Expr reference;bool referenceOk=parse(manual[c],&reference);int expected=referenceOk?countNative(db,&reference):-2;destroyExpr(&reference);bool equal=result==expected&&(c!=3||result>0);fprintf(f,"Isolated collection count case %d: Advanced=%d manual native query=%d: %s\n",c,result,expected,equal?"PASS":"FAIL");if(!equal)failures++;}
   ((void(*)(void*))(base+0xcef510))(collection);
- }else fprintf(f,"Isolated collection counts unavailable before collection initialization\n");
+ }else fprintf(f,"Isolated collection counts skipped in query-only mode or unavailable before initialization\n");
  fprintf(f,"Install feature mask: %d\n",extensionFeatures());fclose(f);return failures?4:0;
 }

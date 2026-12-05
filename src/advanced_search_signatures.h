@@ -19,3 +19,9 @@ static const unsigned char sig_formatter[]={72,137,92,36,32,85,86,87};
 static const unsigned char sig_parser[]={64,85,83,86,87,65,84,65,85};
 #define RVA_parser 0xd003a0
 #define LEN_parser 9
+static const unsigned char sig_searchformctor[]={72,137,92,36,16,72,137,108,36,24};
+#define RVA_searchformctor 0xa60aa0
+#define LEN_searchformctor 10
+static const unsigned char sig_contextbuilder[]={72,137,92,36,16,72,137,116,36,24};
+#define RVA_contextbuilder 0xa5bca0
+#define LEN_contextbuilder 10

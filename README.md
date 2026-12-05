@@ -1,14 +1,14 @@
 # Traktor Dynamic Smart Lists
 
-**Local v0.4.0-test: selectable extensions.** Public v0.3.2 is unchanged.
+**Local v0.4.1-test: selectable extensions.** Public v0.3.2 is unchanged.
 
 Choose Dynamic Smart Lists, Advanced Search (Collection / Beatport), or both in the new patcher. Close Traktor, run as administrator, check the installation, leave both checked to preserve existing Smart Lists, then Update patch. On an unpatched installation use Apply patch. Later, use Apply selections to change features.
 
-Select Track Collection OR Beatport -> Search, then Search In -> Advanced. Enter any combination of Artist, Title, BPM, Key, Mix, Genre and Label. Enter one BPM; all entered fields are AND conditions and blank fields are ignored. Master is available for original BPM, original Key and Genre. Clear -> Search clears the search. Each source searches its own results and keeps separate settings.
+Select Track Collection OR Beatport -> Search, then Search In -> Advanced. Enter any combination of Artist, Title, BPM, Key, Mix, Genre and Label. Enter one BPM; all entered fields are AND conditions and blank fields are ignored. Master is available for Artist, BPM, Key, Genre and Label. For Master BPM and Key, choose Original or Current in the native dropdown. Right-click Beatport -> Search and choose Advanced Search for direct access; Search In -> Advanced remains available for both sources. Clear -> Search clears the search. Each source searches its own results and keeps separate settings.
 
 Collection uses native BPM and harmonic-key operators. Beatport retains native catalogue BPM range and exact key-name matching. Native ranges can differ (174 currently formats as 170:178 for Beatport); this version adds no separate tolerance or half-tempo option.
 
-Native query, collection count, source-registry, all three feature-mode and patcher checks passed in an isolated app. The rendered integrated dialog/menu and signed-in Beatport results await user testing. No network call was made by these integrated tests.
+The user confirmed v0.4.0-test works well. In v0.4.1-test, native Master resolution, persistence, control events, tree-menu command/dispatch, form lifetime, query construction, Smart List regressions and patcher upgrade/reversal checks passed in an isolated app. The new rendered controls and actual right-click launch await user testing. No network request was submitted by these diagnostics. Fresh collection result counts were deferred because the running production instance blocks full initialization of the isolated app.
 
 No collection/root redirection or vendor DLL replacement. Feature choices are in TraktorExtensions.ini beside the extension. Per-source preferences are under LocalAppData/TraktorExtensions/AdvancedSearch.ini for the current Windows user.
 

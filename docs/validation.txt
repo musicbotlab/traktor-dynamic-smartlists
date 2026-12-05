@@ -158,3 +158,28 @@ PASS: 17 patcher/selection/reversal checks and v0.3.2 upgrade/removal.
 No credentials, headers or account tokens accessed. No production installation
 or collection changed. Isolated app only; rendered dialog/menu and signed-in
 catalogue results remain for user testing. Public main/release unchanged.
+
+
+v0.4.1-test Advanced Master controls and Beatport tree shortcut - 5 December 2026
+User confirmed v0.4.0-test works well in live use.
+PASS: Artist/Label/Genre Master resolution and Original/Current BPM/Key.
+PASS: missing/overlong metadata fails closed; independent saved source choices;
+legacy preferences default to Original; real control event state and Clear.
+PASS: native tree menu command, selection dispatch/deferred timer, native
+fallback handling, search-form factory registration/lookup/destructor cleanup.
+No dialog was displayed by these diagnostics; timer cancelled before display.
+PASS: 200 seven-field query build/destroy cycles; typed parser route; independent
+source markers; Beatport SDK parameter construction (no network submission).
+PASS: Smart List native BPM/Key models; 3,000 extended text ownership cycles;
+1,600 Genre ownership cycles and autocomplete controls with both features on.
+PASS: 17 patcher checks and v0.4.0 upgrade/reversal checks.
+A broader diagnostic attempted native collection lookup before the second
+instance had fully initialized and exited with access violation. Instrumentation
+located it after request destruction, inside the native collection lookup.
+Query-only diagnostics subsequently passed sequentially. Fresh collection
+counts are deferred; production Traktor remains running and untouched.
+Pending: rendered new controls, actual right-click dialog launch and live
+Master Original/Current catalogue searches. No production installation,
+collection or preferences modified. No publication.
+Patcher SHA256: da8e77e3fb2e8451fc8870bf709b390a27e22a9dd8a4749c092d0a559091743c
+Native DLL SHA256: 019b3634501bcf1ac29249a98e6cb327646ee897af155c82d7289967670a8253

@@ -220,5 +220,6 @@ __declspec(dllexport) DWORD WINAPI Install(void*unused){
 #include "../tools/native_genre_ownership.inc"
 #include "../tools/native_master_text_tests.inc"
 #include "../tools/native_advanced_tests.inc"
+#include "../tools/native_advanced_master_tests.inc"
 #endif
 BOOL WINAPI DllMain(HINSTANCE h,DWORD reason,void*reserved) {if(reason==DLL_PROCESS_ATTACH){module=h;DisableThreadLibraryCalls(h);}return TRUE;}

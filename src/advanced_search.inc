@@ -1,7 +1,7 @@
 #include <stdlib.h>
 #include "advanced_search_signatures.h"
 #define ADVANCED_COMMAND 0x5a1701
-typedef struct {char value[7][513];char summary[1600];unsigned revision;bool useMaster[7];} AdvancedFilters;
+typedef struct {char value[7][513];char summary[1600];unsigned revision;bool useMaster[7],useCurrent[7];} AdvancedFilters;
 static AdvancedFilters advancedStates[2],editing;
 static int dialogScope;
 #define filters advancedStates[dialogScope]
@@ -19,12 +19,19 @@ static Str view(const char*s){return strview(s);}
 static void advancedLog(const char*s){OutputDebugStringA(s);}
 static bool sameText(const Str*s,const char*text){size_t n=strlen(text);return s&&s->len==n&&!memcmp(chars(s),text,n);}
 static void destroyString(Str*s){Var owned={0};memcpy(owned.data,s,32);owned.tag=3;((void(*)(Var*))(base+0x82e960))(&owned);memcpy(s,owned.data,32);}
+static bool advancedMasterField(int i){return i==0||i==2||i==3||i==5||i==6;}
+static bool resolveMasterContext(AdvancedFilters*f,const Context*c){
+ if(!c->valid)return false;
+ for(int i=0;i<7;i++)if(f->useMaster[i]){
+  if(!advancedMasterField(i))return false;
+  if(i==2){float bpm=f->useCurrent[i]?c->currentBpm:c->bpm;if(!isfinite(bpm)||bpm<=0)return false;snprintf(f->value[i],513,"%.9g",bpm);}
+  else if(i==3){int key=f->useCurrent[i]?c->currentKey:c->key;if(key<0||key>=24)return false;strcpy(f->value[i],keyNames[key]);}
+  else{const char*text=contextText(c,masterFieldToken(advancedAttrs[i]));if(!*text||strlen(text)>512)return false;strcpy(f->value[i],text);}
+ }return true;
+}
 static bool resolveMaster(AdvancedFilters*f){
- if(!f->useMaster[2]&&!f->useMaster[3]&&!f->useMaster[5])return true;
- Context c=snapshot();if(!c.valid)return false;
- if(f->useMaster[2]){if(!isfinite(c.bpm)||c.bpm<=0)return false;snprintf(f->value[2],513,"%.9g",c.bpm);}
- if(f->useMaster[3]){if(c.key<0||c.key>=24)return false;strcpy(f->value[3],keyNames[c.key]);}
- if(f->useMaster[5]){if(!c.genre[0]||strlen(c.genre)>512)return false;strcpy(f->value[5],c.genre);}return true;
+ bool needed=false;for(int i=0;i<7;i++)needed|=f->useMaster[i];if(!needed)return true;
+ Context c=snapshot();return resolveMasterContext(f,&c);
 }
 static bool nativeBpmParameter(const char*single,char*out,size_t size){
  char*end;float bpm=strtof(single,&end);if(!*single||*end||!isfinite(bpm)||bpm<=0||bpm>999)return false;
@@ -32,20 +39,26 @@ static bool nativeBpmParameter(const char*single,char*out,size_t size){
  ((void(*)(int*,Str*,Var*))(base+0xcc9520))(&op,&result,&value);
  bool ok=result.len<size;if(ok){memcpy(out,chars(&result),result.len);out[result.len]=0;}destroyString(&result);return ok;
 }
+#ifdef GENRE_OWNERSHIP_TESTS
+static const char*advancedTestStatePath;
+#endif
 static void statePath(char*out){
+#ifdef GENRE_OWNERSHIP_TESTS
+ if(advancedTestStatePath){snprintf(out,2048,"%s",advancedTestStatePath);return;}
+#endif
  char folder[1800];DWORD n=GetEnvironmentVariableA("LOCALAPPDATA",folder,sizeof(folder));
  if(!n||n>=sizeof(folder)){out[0]=0;return;}
  snprintf(out,2048,"%s\\TraktorExtensions",folder);CreateDirectoryA(out,0);strcat(out,"\\AdvancedSearch.ini");
 }
 static void saveAdvancedState(const AdvancedFilters*f){
- char path[2048],section[40],masters[40];statePath(path);if(!path[0])return;
- snprintf(section,sizeof(section),"%s Fields",dialogScope?"Beatport":"Collection");snprintf(masters,sizeof(masters),"%s Master",dialogScope?"Beatport":"Collection");
- for(int i=0;i<7;i++){char key[8],encoded[1025];snprintf(key,sizeof(key),"%d",i);size_t n=strlen(f->value[i]);for(size_t j=0;j<n;j++)sprintf(encoded+j*2,"%02x",(unsigned char)f->value[i][j]);encoded[n*2]=0;WritePrivateProfileStringA(section,key,encoded,path);WritePrivateProfileStringA(masters,key,f->useMaster[i]?"1":"0",path);}
+ char path[2048],section[40],masters[40],current[40];statePath(path);if(!path[0])return;
+ snprintf(section,sizeof(section),"%s Fields",dialogScope?"Beatport":"Collection");snprintf(masters,sizeof(masters),"%s Master",dialogScope?"Beatport":"Collection");snprintf(current,sizeof(current),"%s Current",dialogScope?"Beatport":"Collection");
+ for(int i=0;i<7;i++){char key[8],encoded[1025];snprintf(key,sizeof(key),"%d",i);size_t n=strlen(f->value[i]);for(size_t j=0;j<n;j++)sprintf(encoded+j*2,"%02x",(unsigned char)f->value[i][j]);encoded[n*2]=0;WritePrivateProfileStringA(section,key,encoded,path);WritePrivateProfileStringA(masters,key,f->useMaster[i]?"1":"0",path);WritePrivateProfileStringA(current,key,f->useCurrent[i]?"1":"0",path);}
 }
 static void loadAdvancedState(void){
- if(stateLoaded[dialogScope])return;stateLoaded[dialogScope]=true;char path[2048],section[40],masters[40];statePath(path);if(!path[0])return;
- snprintf(section,sizeof(section),"%s Fields",dialogScope?"Beatport":"Collection");snprintf(masters,sizeof(masters),"%s Master",dialogScope?"Beatport":"Collection");
- for(int i=0;i<7;i++){char key[8],encoded[1026];snprintf(key,sizeof(key),"%d",i);DWORD n=GetPrivateProfileStringA(section,key,"",encoded,sizeof(encoded),path);if(n<=1024&&!(n%2)){bool ok=true;for(DWORD j=0;j<n;j+=2){unsigned char a=encoded[j],b=encoded[j+1];int x=a>='0'&&a<='9'?a-'0':a>='a'&&a<='f'?a-'a'+10:-1;int y=b>='0'&&b<='9'?b-'0':b>='a'&&b<='f'?b-'a'+10:-1;if(x<0||y<0||!(x*16+y)){ok=false;break;}filters.value[i][j/2]=(char)(x*16+y);}filters.value[i][ok?n/2:0]=0;}filters.useMaster[i]=(i==2||i==3||i==5)&&GetPrivateProfileIntA(masters,key,0,path)==1;}
+ if(stateLoaded[dialogScope])return;stateLoaded[dialogScope]=true;char path[2048],section[40],masters[40],current[40];statePath(path);if(!path[0])return;
+ snprintf(section,sizeof(section),"%s Fields",dialogScope?"Beatport":"Collection");snprintf(masters,sizeof(masters),"%s Master",dialogScope?"Beatport":"Collection");snprintf(current,sizeof(current),"%s Current",dialogScope?"Beatport":"Collection");
+ for(int i=0;i<7;i++){char key[8],encoded[1026];snprintf(key,sizeof(key),"%d",i);DWORD n=GetPrivateProfileStringA(section,key,"",encoded,sizeof(encoded),path);if(n<=1024&&!(n%2)){bool ok=true;for(DWORD j=0;j<n;j+=2){unsigned char a=encoded[j],b=encoded[j+1];int x=a>='0'&&a<='9'?a-'0':a>='a'&&a<='f'?a-'a'+10:-1;int y=b>='0'&&b<='9'?b-'0':b>='a'&&b<='f'?b-'a'+10:-1;if(x<0||y<0||!(x*16+y)){ok=false;break;}filters.value[i][j/2]=(char)(x*16+y);}filters.value[i][ok?n/2:0]=0;}filters.useMaster[i]=advancedMasterField(i)&&GetPrivateProfileIntA(masters,key,0,path)==1;filters.useCurrent[i]=(i==2||i==3)&&GetPrivateProfileIntA(current,key,0,path)==1;}
 }
 static bool browserFields(void*b,int*count,bool*streaming){
  uintptr_t begin=ptr((uintptr_t)b+0x4c8),end=ptr((uintptr_t)b+0x4d0);if(end<begin||(end-begin)%4||end-begin>512||end-begin<20)return false;
@@ -137,15 +150,18 @@ static void*buildAdvanced(void*expr,int count){
  void*r=((void*(*)(size_t))(base+0x2a2b9b0))(0x38);if(!r)return 0;requestCtor(r,"/catalog/tracks");char limit[20];snprintf(limit,sizeof(limit),"%d",count);addData(r,"per_page",0,limit,3);
  for(int i=0;i<7;i++)if(f.value[i][0])addData(r,(char*)paramNames[i],3,f.value[i],3);return r;
 }
+#include "advanced_tree_shortcut.inc"
 static bool installAdvancedSearch(void){
  InitializeCriticalSection(&filtersLock);HMODULE sdk=GetModuleHandleW(L"libbeatport.dll");if(!sdk)return false;
  requestCtor=(void*)GetProcAddress(sdk,"??0request@beatport@@QEAA@PEBD@Z");addData=(void*)GetProcAddress(sdk,"?addData@request@beatport@@QEAAPEAUhttpData@2@PEADW4dataMode@2@01@Z");if(!requestCtor||!addData)return false;
  struct {uintptr_t rva;const unsigned char*sig;int len;} sites[]={
-  {RVA_builder,sig_builder,LEN_builder},{RVA_search,sig_search,LEN_search},{RVA_display,sig_display,LEN_display},{RVA_event,sig_event,LEN_event},{RVA_menushow,sig_menushow,LEN_menushow},{RVA_formatter,sig_formatter,LEN_formatter},{RVA_parser,sig_parser,LEN_parser}};
- for(int i=0;i<7;i++)if(memcmp((void*)(base+sites[i].rva),sites[i].sig,sites[i].len))return false;
+  {RVA_builder,sig_builder,LEN_builder},{RVA_search,sig_search,LEN_search},{RVA_display,sig_display,LEN_display},{RVA_event,sig_event,LEN_event},{RVA_menushow,sig_menushow,LEN_menushow},{RVA_formatter,sig_formatter,LEN_formatter},{RVA_parser,sig_parser,LEN_parser},{RVA_searchformctor,sig_searchformctor,LEN_searchformctor},{RVA_contextbuilder,sig_contextbuilder,LEN_contextbuilder}};
+ for(int i=0;i<9;i++)if(memcmp((void*)(base+sites[i].rva),sites[i].sig,sites[i].len))return false;
+ if(*(uintptr_t*)(base+ADVANCED_SEARCH_FORM_VT)!=base+0xa4eef0)return false;
+ originalSearchFormDtor=vtableReplace(base+ADVANCED_SEARCH_FORM_VT,searchFormDtor);originalSearchFormCtor=hook(RVA_searchformctor,LEN_searchformctor,searchFormCtor);originalContextBuilder=hook(RVA_contextbuilder,LEN_contextbuilder,advancedContextBuilder);
  originalAdvancedParser=hook(RVA_parser,LEN_parser,advancedParser);
  originalBuilder=hook(RVA_builder,LEN_builder,buildAdvanced);originalSearch=hook(RVA_search,LEN_search,searchAdvanced);originalDisplay=hook(RVA_display,LEN_display,displayAdvanced);
  originalEvent=hook(RVA_event,LEN_event,advancedEvent);originalMenuShow=hook(RVA_menushow,LEN_menushow,advancedMenuShow);originalFormatter=hook(RVA_formatter,LEN_formatter,advancedFormatter);
- return originalAdvancedParser&&originalBuilder&&originalSearch&&originalDisplay&&originalEvent&&originalMenuShow&&originalFormatter;
+ return originalSearchFormDtor&&originalSearchFormCtor&&originalContextBuilder&&originalAdvancedParser&&originalBuilder&&originalSearch&&originalDisplay&&originalEvent&&originalMenuShow&&originalFormatter;
 }
 #undef filters

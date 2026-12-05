@@ -4,33 +4,47 @@
 typedef struct {void**vt;int unused,status;const unsigned char*bytes;size_t len,pos;} FormInput;
 static intptr_t formRead(FormInput*i,void*out,size_t n){size_t remain=i->len-i->pos;if(n>remain){n=remain;i->status=3;}memcpy(out,i->bytes+i->pos,n);i->pos+=n;return n;}
 static intptr_t formNop(void*a,...){return 0;}
-static void*nativeDialogObject,*nativeFormObject;
-static void*nglControl(int id){return ((void*(*)(void*,int))(base+0x1e0fea0))(nativeFormObject,id);}
+static void*nativeDialogObject,*nativeFormObject;static bool advancedDialogOpen;
+static void*nglControl(int id){if(!nativeFormObject)return 0;return ((void*(*)(void*,int))(base+0x1e0fea0))(nativeFormObject,id);}
 static void nglText(int id,const char*text,bool edit){void*c=nglControl(id);if(!c)return;Str s=view(text);((void(*)(void*,Str*))(base+(edit?0x1e04e40:0x1e04d40)))(c,&s);}
 static void nglEnable(int id,bool enabled){void*c=nglControl(id);if(c){*((unsigned char*)c+0x55e)=!enabled;*((unsigned char*)c+0x55f)=1;((void(*)(void*,bool))(*(uintptr_t**)c)[11])(c,enabled);}}
 static void nglCheck(int id,bool checked){void*c=nglControl(id);if(c)((void(*)(void*,int))(base+0x1e02ea0))(c,checked?1:0);}
 static void nglRead(int id,char*out,size_t n){void*c=nglControl(id);const Str*s=c?((const Str*(*)(void*))(base+0x1deaa10))(c):0;if(!s||s->len>=n){*out=0;return;}memcpy(out,chars(s),s->len);out[s->len]=0;size_t len=strlen(out);while(len&&((unsigned char)out[len-1]<=32))out[--len]=0;char*first=out;while(*first&&((unsigned char)*first<=32))first++;if(first!=out)memmove(out,first,strlen(first)+1);}
+static void nglVisibleRect(void*c,bool visible,int*rect){if(!c)return;int empty[4]={0};controlBool(c,12,visible);controlRect(c,visible?rect:empty);}
+static void nglRefreshMaster(int i){
+ bool master=editing.useMaster[i],source=master&&(i==2||i==3);int y=48+i*40,rect[4]={100,y,450,y+32};
+ void*entry=nglControl(100+i),*menu=(i==2||i==3)?nglControl(500+i):0;
+ nglEnable(100+i,!master);nglVisibleRect(entry,!source,rect);nglVisibleRect(menu,source,rect);
+ if(source&&menu){((void(*)(void*,int))(base+0x1e02ea0))(menu,editing.useCurrent[i]?1:0);Str caption=view(editing.useCurrent[i]?"Current":"Original");((void(*)(void*,Str*))(base+0x1e04dc0))(menu,&caption);((void(*)(void*,int))(base+0xb93220))(nativeFormObject,500+i);}
+ if(advancedMasterField(i))nglCheck(200+i,master);
+}
+static void nglInitSource(int i,void*listener){
+ void*c=nglControl(500+i);if(!c)return;void*menu=(char*)c+0x1e0;((void(*)(void*,int))(*(uintptr_t**)menu)[5])(menu,500+i);
+ const char*names[]={"Original","Current"};for(int j=0;j<2;j++){int index=((int(*)(void*))(base+0x1e0d510))(menu);((bool(*)(void*,int,const char*,void*))(base+0x1e19420))(menu,index,names[j],0);}
+ ((void(*)(void*,void*))(*(uintptr_t**)c)[0xe8/8])(c,listener);
+}
 static bool nativeAccept(void){
  AdvancedFilters next=editing;int count=0;
  for(int i=0;i<7;i++){if(next.useMaster[i]){next.value[i][0]=0;count++;}else{nglRead(100+i,next.value[i],513);if(*next.value[i])count++;}}
  if(!next.useMaster[2]&&*next.value[2]){char*end;float bpm=strtof(next.value[2],&end);if(*end||!isfinite(bpm)||bpm<=0||bpm>999){nglText(300,"Enter a single BPM, for example 174 or 128.4.",false);return false;}}
  if(!next.useMaster[3]&&*next.value[3]){int k=-1;for(int i=0;i<24;i++){char code[12];snprintf(code,sizeof(code),"%d%c",wheel[i],i<12?'d':'m');if(!_stricmp(next.value[3],keyNames[i])||!_stricmp(next.value[3],code)){k=i;break;}}if(k<0){nglText(300,"Enter a Traktor key such as 1m, or a key name such as A Minor.",false);return false;}strcpy(next.value[3],keyNames[k]);}
  AdvancedFilters resolved=next;if(!resolveMaster(&resolved)){nglText(300,"A selected master field is unavailable. Load a track and select its deck as master.",false);return false;}
- strcpy(next.summary,count?"Advanced: ":"");const char*names[]={"Artist","Title","BPM","Key","Mix","Genre","Label"};for(int i=0;i<7;i++)if(next.useMaster[i]||next.value[i][0]){size_t n=strlen(next.summary);snprintf(next.summary+n,sizeof(next.summary)-n,"%s%s %s",n>10?", ":"",names[i],next.useMaster[i]?"Master":next.value[i]);}
+ strcpy(next.summary,count?"Advanced: ":"");const char*names[]={"Artist","Title","BPM","Key","Mix","Genre","Label"};for(int i=0;i<7;i++)if(next.useMaster[i]||next.value[i][0]){size_t n=strlen(next.summary);snprintf(next.summary+n,sizeof(next.summary)-n,"%s%s %s",n>10?", ":"",names[i],next.useMaster[i]?((i==2||i==3)?(next.useCurrent[i]?"Master (Current)":"Master (Original)"):"Master"):next.value[i]);}
  EnterCriticalSection(&filtersLock);next.revision=filters.revision+1;filters=next;LeaveCriticalSection(&filtersLock);editing=next;saveAdvancedState(&next);
  ((bool(*)(void*))(base+0xadeb70))(nativeDialogObject);return true;
 }
 static bool nativeDialogAccept(void*self){return nativeAccept();}
 static unsigned char nativeControlEvent(void*self,int id,int kind,void*value){
  if(kind!=0x186a1)return 0;
- if(id>=200&&id<207){int i=id-200;editing.useMaster[i]=!editing.useMaster[i];nglText(100+i,"",true);nglEnable(100+i,!editing.useMaster[i]);return 1;}
+ if(id>=200&&id<207){int i=id-200;if(!advancedMasterField(i))return 0;editing.useMaster[i]=!editing.useMaster[i];if(editing.useMaster[i])editing.useCurrent[i]=false;nglText(100+i,"",true);nglRefreshMaster(i);return 1;}
+ if((id==502||id==503)&&value){int i=id-500;if(!editing.useMaster[i])return 0;int selected=integer((uintptr_t)value+0x10);if(selected<0||selected>1)return 0;editing.useCurrent[i]=selected==1;nglRefreshMaster(i);return 1;}
  if(id==10){nativeAccept();return 1;}
  if(id==11){((bool(*)(void*))(base+0xadad50))(nativeDialogObject);return 1;}
- if(id==12){for(int i=0;i<7;i++){editing.useMaster[i]=false;nglText(100+i,"",true);nglEnable(100+i,true);}nglCheck(202,false);nglCheck(203,false);nglCheck(205,false);nglText(300,"",false);return 1;}
+ if(id==12){for(int i=0;i<7;i++){editing.useMaster[i]=editing.useCurrent[i]=false;nglText(100+i,"",true);nglRefreshMaster(i);}nglText(300,"",false);return 1;}
  return 0;
 }
 static void showAdvanced(void*browser){
- dialogScope=streamingFields(browser)?1:0;loadAdvancedState();
+ if(advancedDialogOpen)return;dialogScope=streamingFields(browser)?1:0;loadAdvancedState();
  unsigned char*object=nativeDialogObject;void*form=nativeFormObject;char line[160];
  if(!object){object=calloc(1,0x800);if(!object)return;
  ((void*(*)(void*))(base+0xacdcc0))(object);
@@ -44,14 +58,15 @@ static void showAdvanced(void*browser){
  ((void(*)(void*))(base+0x1e11540))(form);
  nativeDialogObject=object;nativeFormObject=form;
  static void*listenerVt[]={nativeControlEvent};static struct{void**vt;} listener={listenerVt};
- int ids[]={10,11,12,202,203,205};for(int i=0;i<6;i++){void*c=nglControl(ids[i]);if(c)((void(*)(void*,void*))(*(uintptr_t**)c)[0xe8/8])(c,&listener);}
+ int ids[]={10,11,12,200,202,203,205,206};for(int i=0;i<8;i++){void*c=nglControl(ids[i]);if(c)((void(*)(void*,void*))(*(uintptr_t**)c)[0xe8/8])(c,&listener);}
+ nglInitSource(2,&listener);nglInitSource(3,&listener);
  void*window=*(void**)(object+0x40);((void(*)(void*,void*,bool))(*(uintptr_t**)window)[4])(window,form,true);
  }
  EnterCriticalSection(&filtersLock);editing=filters;LeaveCriticalSection(&filtersLock);
- for(int i=0;i<7;i++){void*c=nglControl(100+i);if(c)*((unsigned char*)c+0x55e)=0;nglText(100+i,editing.useMaster[i]?"":editing.value[i],true);nglEnable(100+i,!editing.useMaster[i]);}
- nglCheck(202,editing.useMaster[2]);nglCheck(203,editing.useMaster[3]);nglCheck(205,editing.useMaster[5]);nglText(300,"",false);
+ for(int i=0;i<7;i++){void*c=nglControl(100+i);if(c)*((unsigned char*)c+0x55e)=0;nglText(100+i,editing.useMaster[i]?"":editing.value[i],true);nglRefreshMaster(i);}
+ nglText(300,"",false);
  Str options=view(dialogScope?"Beatport Advanced Search":"Track Collection Advanced Search");unsigned char dialogOptions[40]={0};memcpy(dialogOptions,&options,32);*(int*)(dialogOptions+32)=4;
- unsigned before=filters.revision;((bool(*)(void*,void*))(base+0xad5960))(object,dialogOptions);
+ unsigned before=filters.revision;advancedDialogOpen=true;((bool(*)(void*,void*))(base+0xad5960))(object,dialogOptions);advancedDialogOpen=false;
  if(filters.revision!=before){char marker[80];snprintf(marker,sizeof(marker),"tdynadvanced%d_%u",dialogScope,filters.revision);bool empty=!filters.summary[0];Str s=view(empty?"":marker);bool ok=((bool(*)(void*,Str*,int,bool))(base+0xa6de80))(browser,&s,18,true);if(ok){Str summary=view(filters.summary);((void(*)(void*,Str*))(base+0xa66970))(browser,&summary);}snprintf(line,sizeof(line),empty?"ADVANCED CLEARED rev=%u native_result=%d; no catalogue request":"ADVANCED SUBMITTED rev=%u native_result=%d",filters.revision,ok);logline(line);}
  else logline("ADVANCED CANCELLED; no request submitted");
  // Reuse the native form and its persistent listener on subsequent opens.
