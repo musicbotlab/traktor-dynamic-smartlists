@@ -3,7 +3,7 @@ param([Parameter(Mandatory=$true)][string]$OriginalExe,[Parameter(Mandatory=$tru
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot
 [Reflection.Assembly]::LoadFile((Join-Path $repo 'build\TraktorDynamicPatcher.exe')) | Out-Null
-$supported=@('a9222d8c588b08fc21544bdfd221f7c67dcca296e7c42ad16a0edf64f7d14f59','92a916219f1b1919ac29cc1785d721bb11628d1553092c4b85920e1b99a8fdbc','c9a81c5b8cd23befd86055e32f02b3a90836699fd31413eb809fb2ed164d7d38','96c73f7b196e5e58f6c18b065fca99b8a0eb459c2786a4663cf2692d173ff2db','6246175653cdcf684d328aeac5b075a268742abce6f117a0dc0e920b1ff3cde8','a3f7ea9bdcd81e845a7eb1f3fd12fb2444757ce8a26534fcde20007749784eca','216842491d8ac3a3d40dd9313ffbba1f4443ba738ac763ea92935ccfdb4d7425','1be9fa9e009c3a628d61a4b828259756504fbb7ddf160cbd01c89043c8a95cc6')
+$supported=@('da8e77e3fb2e8451fc8870bf709b390a27e22a9dd8a4749c092d0a559091743c','a9222d8c588b08fc21544bdfd221f7c67dcca296e7c42ad16a0edf64f7d14f59','92a916219f1b1919ac29cc1785d721bb11628d1553092c4b85920e1b99a8fdbc','c9a81c5b8cd23befd86055e32f02b3a90836699fd31413eb809fb2ed164d7d38','96c73f7b196e5e58f6c18b065fca99b8a0eb459c2786a4663cf2692d173ff2db','6246175653cdcf684d328aeac5b075a268742abce6f117a0dc0e920b1ff3cde8','a3f7ea9bdcd81e845a7eb1f3fd12fb2444757ce8a26534fcde20007749784eca','216842491d8ac3a3d40dd9313ffbba1f4443ba738ac763ea92935ccfdb4d7425','1be9fa9e009c3a628d61a4b828259756504fbb7ddf160cbd01c89043c8a95cc6')
 if((Get-FileHash -LiteralPath $PreviousPatcher).Hash -notin $supported){throw 'Supply the published v0.1.0, v0.2.0 or initial v0.2.1 test patcher.'}
 $previous=[Reflection.Assembly]::LoadFile((Resolve-Path -LiteralPath $PreviousPatcher).Path)
 $stream=$previous.GetManifestResourceStream('extension');$bytes=New-Object IO.MemoryStream

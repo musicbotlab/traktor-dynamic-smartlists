@@ -1,10 +1,10 @@
 # Traktor Dynamic Smart Lists
 
-**Local v0.4.1-test: selectable extensions.** Public v0.3.2 is unchanged.
+**Local v0.4.2-test: selectable extensions.** Public v0.3.2 is unchanged.
 
 Choose Dynamic Smart Lists, Advanced Search (Collection / Beatport), or both in the new patcher. Close Traktor, run as administrator, check the installation, leave both checked to preserve existing Smart Lists, then Update patch. On an unpatched installation use Apply patch. Later, use Apply selections to change features.
 
-Select Track Collection OR Beatport -> Search, then Search In -> Advanced. Enter any combination of Artist, Title, BPM, Key, Mix, Genre and Label. Enter one BPM; all entered fields are AND conditions and blank fields are ignored. Master is available for Artist, BPM, Key, Genre and Label. For Master BPM and Key, choose Original or Current in the native dropdown. Right-click Beatport -> Search and choose Advanced Search for direct access; Search In -> Advanced remains available for both sources. Clear -> Search clears the search. Each source searches its own results and keeps separate settings.
+Select Track Collection OR Beatport -> Search, then Search In -> Advanced. Enter any combination of Artist, Title, BPM, Key, Mix, Genre and Label. Enter one BPM; all entered fields are AND conditions and blank fields are ignored. Master is available for Artist, BPM, Key, Genre and Label. For Master BPM and Key, choose Original or Current in the native dropdown. Right-click the Search node directly under Beatport and choose Advanced Search, above the native import options, for direct access. The shortcut is restricted to that exact node and is absent from category folders and nested playlists; Search In -> Advanced remains available for both sources. Clear -> Search clears the search. Each source searches its own results and keeps separate settings.
 
 Collection uses native BPM and harmonic-key operators. Beatport retains native catalogue BPM range and exact key-name matching. Native ranges can differ (174 currently formats as 170:178 for Beatport); this version adds no separate tolerance or half-tempo option.
 

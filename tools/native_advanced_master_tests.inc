@@ -1,5 +1,23 @@
 static int treeFallbackCalls;
 static unsigned char treeFallbackProbe(void*self,int id,int kind,void*payload){treeFallbackCalls++;return 7;}
+static bool treeNativeMenuProbe(void*owner,int source,bool tree,int selection,void*menu){
+ ((int(*)(void*,const char*,bool,int))(base+0x1e0d480))(menu,"Import to Collection",false,0x15bd);
+ ((int(*)(void*,const char*,bool,int))(base+0x1e0d480))(menu,"Import to Playlists",false,0x15c4);return true;
+}
+static bool testExactTreeMenu(void){
+ static unsigned char owner[0x800],tree[0x720];static uintptr_t vt[1];vt[0]=(uintptr_t)treeFallbackProbe;
+ memcpy(owner+0x2c8,&(uintptr_t){(uintptr_t)vt},8);memcpy(owner+0x650,&(uintptr_t){(uintptr_t)tree},8);*(int*)(owner+0x3dc)=30;
+ bool(*saved)(void*,int,bool,int,void*)=originalContextBuilder;originalContextBuilder=treeNativeMenuProbe;bool ok=true;
+ const char*paths[]={"$BEATPORT\aSearch","$BEATPORT\aOffline Library","$BEATPORT\aCurated Playlists","$BEATPORT\aTop 100","$BEATPORT\aTop 100\aDrum & Bass"};
+ for(int i=0;i<5;i++){
+  Str path=view(paths[i]);memcpy(tree+0x698,&path,sizeof(path));void*menu=((void*(*)(size_t))(base+0x2a2b9b0))(0x1d8);((void*(*)(void*))(base+0x1e0c470))(menu);
+  bool built=advancedContextBuilder(owner,30,true,0,menu);uintptr_t begin=ptr((uintptr_t)menu+0x158),end=ptr((uintptr_t)menu+0x160);int count=(int)((end-begin)/8);ok=ok&&built&&count==(i?2:4);
+  if(i==0)ok=ok&&integer(ptr(begin)+0x60)==ADVANCED_TREE_COMMAND&&integer(ptr(begin+16)+0x60)==0x15bd&&integer(ptr(begin+24)+0x60)==0x15c4;
+  else ok=ok&&integer(ptr(begin)+0x60)==0x15bd;
+  ((void(*)(void*,int))(*(uintptr_t**)menu)[0])(menu,1);
+ }
+ originalContextBuilder=saved;vtableReplace((uintptr_t)vt,treeFallbackProbe);for(int i=0;i<8;i++)if(contextListeners[i].vt==vt)memset(contextListeners+i,0,sizeof(ContextListener));return ok;
+}
 __declspec(dllexport) DWORD WINAPI AdvancedMasterTests(void*unused){
  char path[MAX_PATH];GetModuleFileNameA(module,path,MAX_PATH);char*slash=strrchr(path,'\\');if(!slash)return 1;strcpy(slash+1,"advanced-master-tests.txt");FILE*f=fopen(path,"w");if(!f)return 2;setvbuf(f,0,_IONBF,0);int failures=0;
  Context c={.valid=true,.bpm=174,.currentBpm=182,.key=21,.currentKey=0};strcpy(c.genre,"Drum & Bass");strcpy(c.text[0],"A long master artist & collaborator");strcpy(c.text[3],"A long master record label");
@@ -13,9 +31,11 @@ __declspec(dllexport) DWORD WINAPI AdvancedMasterTests(void*unused){
  WritePrivateProfileStringA("Collection Current",0,0,ini);stateLoaded[0]=false;memset(advancedStates,0,sizeof(AdvancedFilters));dialogScope=0;loadAdvancedState();persisted=persisted&&!advancedStates[dialogScope].useCurrent[2]&&!advancedStates[dialogScope].useCurrent[3];fprintf(f,"Source-specific persistence and legacy Original default: %s (isolated INI only)\n",persisted?"PASS":"FAIL");if(!persisted)failures++;
  advancedTestStatePath=0;memcpy(advancedStates,saved,sizeof(saved));memcpy(stateLoaded,loaded,sizeof(loaded));dialogScope=oldScope;
  void*oldForm=nativeFormObject;nativeFormObject=0;memset(&editing,0,sizeof(editing));nativeControlEvent(0,200,0x186a1,0);nativeControlEvent(0,206,0x186a1,0);nativeControlEvent(0,202,0x186a1,0);nativeControlEvent(0,203,0x186a1,0);int payload[6]={0};payload[4]=1;nativeControlEvent(0,502,0x186a1,payload);nativeControlEvent(0,503,0x186a1,payload);bool events=editing.useMaster[0]&&editing.useMaster[6]&&editing.useCurrent[2]&&editing.useCurrent[3];nativeControlEvent(0,12,0x186a1,0);for(int i=0;i<7;i++)events=events&&!editing.useMaster[i]&&!editing.useCurrent[i];editing=oldEditing;nativeFormObject=oldForm;fprintf(f,"Actual checkbox/dropdown event state and Clear: %s (no UI displayed)\n",events?"PASS":"FAIL");if(!events)failures++;
- bool scope=beatportSearchContext(29,true)&&!beatportSearchContext(28,true)&&!beatportSearchContext(30,true)&&!beatportSearchContext(29,false);fprintf(f,"Tree shortcut restricted to Beatport Search, not root/offline/track list: %s\n",scope?"PASS":"FAIL");if(!scope)failures++;
+ const char*excluded[]={"$BEATPORT","$BEATPORT\aOffline Library","$BEATPORT\aCurated Playlists","$BEATPORT\aTop 100","$BEATPORT\aGenres","$BEATPORT\aMy Playlists","$BEATPORT\aTop 100\aDrum & Bass","$BEATPORT\aSearch\aNested"};
+ bool scope=beatportSearchPath(30,true,"$BEATPORT\aSearch")&&!beatportSearchPath(30,false,"$BEATPORT\aSearch")&&!beatportSearchPath(29,true,"$BEATPORT\aSearch");for(int i=0;i<8;i++)for(int type=28;type<=30;type++)scope=scope&&!beatportSearchPath(type,true,excluded[i]);fprintf(f,"Exact Search path accepted; root, categories, offline, nested playlists and track list excluded: %s\n",scope?"PASS":"FAIL");if(!scope)failures++;
+ bool placement=testExactTreeMenu();fprintf(f,"Context builder puts Advanced Search above native import entries only for exact Search: %s\n",placement?"PASS":"FAIL");if(!placement)failures++;
  void*menu=((void*(*)(size_t))(base+0x2a2b9b0))(0x1d8);((void*(*)(void*))(base+0x1e0c470))(menu);appendAdvancedTreeCommand(menu);uintptr_t begin=ptr((uintptr_t)menu+0x158),end=ptr((uintptr_t)menu+0x160);bool item=end-begin==8&&integer(ptr(begin)+0x60)==ADVANCED_TREE_COMMAND;fprintf(f,"Native tree menu contains the Advanced Search command: %s\n",item?"PASS":"FAIL");if(!item)failures++;
- static unsigned char fakeOwner[0x800];static uintptr_t fakeListenerVt[1];memset(fakeOwner,0,sizeof(fakeOwner));fakeListenerVt[0]=(uintptr_t)treeFallbackProbe;memcpy(fakeOwner+0x2c8,&(uintptr_t){(uintptr_t)fakeListenerVt},8);memcpy(fakeOwner+0x3a8,&menu,8);*(int*)(fakeOwner+0x3dc)=29;bool dispatched=attachContextListener(fakeOwner);int choice[6]={0};treeFallbackCalls=0;
+ static unsigned char fakeOwner[0x800],fakeTree[0x720];static uintptr_t fakeListenerVt[1];memset(fakeOwner,0,sizeof(fakeOwner));fakeListenerVt[0]=(uintptr_t)treeFallbackProbe;memcpy(fakeOwner+0x2c8,&(uintptr_t){(uintptr_t)fakeListenerVt},8);memcpy(fakeOwner+0x3a8,&menu,8);*(int*)(fakeOwner+0x3dc)=30;memcpy(fakeOwner+0x650,&(uintptr_t){(uintptr_t)fakeTree},8);Str searchPath=view("$BEATPORT\aSearch");memcpy(fakeTree+0x698,&searchPath,sizeof(searchPath));bool dispatched=attachContextListener(fakeOwner);int choice[6]={0};treeFallbackCalls=0;
  if(dispatched){unsigned char accepted=treeContextEvent(fakeOwner+0x2c8,1,0x186a1,choice);dispatched=accepted==1&&pendingTreeOwner==fakeOwner&&treeDialogTimer!=0;if(treeDialogTimer)KillTimer(0,treeDialogTimer);treeDialogTimer=0;pendingTreeOwner=0;unsigned char delegated=treeContextEvent(fakeOwner+0x2c8,2,0x186a1,choice);dispatched=dispatched&&delegated==7&&treeFallbackCalls==1;vtableReplace((uintptr_t)fakeListenerVt,treeFallbackProbe);for(int i=0;i<8;i++)if(contextListeners[i].vt==fakeListenerVt)memset(contextListeners+i,0,sizeof(ContextListener));}
  fprintf(f,"Tree menu selection schedules the dialog; other events retain native handling: %s (timer cancelled before display)\n",dispatched?"PASS":"FAIL");if(!dispatched)failures++;((void(*)(void*,int))(*(uintptr_t**)menu)[0])(menu,1);
  int before=0;for(int i=0;i<32;i++)before+=searchForms[i]!=0;

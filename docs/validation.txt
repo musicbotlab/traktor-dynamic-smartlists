@@ -183,3 +183,28 @@ Master Original/Current catalogue searches. No production installation,
 collection or preferences modified. No publication.
 Patcher SHA256: da8e77e3fb2e8451fc8870bf709b390a27e22a9dd8a4749c092d0a559091743c
 Native DLL SHA256: 019b3634501bcf1ac29249a98e6cb327646ee897af155c82d7289967670a8253
+
+
+v0.4.2-test Beatport Search context menu correction - 5 December 2026
+User found v0.4.1 shortcut on category folders instead of Search.
+Read-only inspection of the running client's navigation cache confirmed:
+$BEATPORT / Search: type 30; Offline Library: also type 30.
+Curated Playlists, Top 100, Genres and My Playlists: type 29.
+The previous type-29-only predicate was incorrect. Earlier v0.4.1 scope tests
+only confirmed the mistaken predicate, not the live taxonomy.
+Now requires type 30 AND the exact $BEATPORT + byte 7 + Search path.
+The same guard is used during menu construction, command dispatch and launch.
+Advanced Search and a separator are appended before invoking the native menu
+builder, keeping the existing import commands underneath.
+PASS: exact path accepted; root, categories, offline library, nested playlists
+and track list rejected. Native-menu integration with native import-command
+fixture verifies Advanced Search / separator / Import to Collection / Import
+to Playlists order. Non-Search contexts retain only the native fixture items.
+PASS: command dispatch, deferred timer, native fallback and form lifetime.
+PASS: Master resolution/persistence/events and native BPM/Key model checks.
+PASS: query-only Collection/Beatport regression suite (no network submission).
+Actual rendered menu and clicking Search still require user testing.
+Production installation and collection untouched. No publication.
+PASS: 17 patcher checks and upgrade/reversal from v0.4.1-test.
+Patcher SHA256: b013e3832e763960435a5d7320e065798ae635cd346bd74da33cfc6b87b38655
+Native DLL SHA256: ec97b6de80f0924c17e152581bffdeb91a089fdd9862c044f35e65589e3ef7db
