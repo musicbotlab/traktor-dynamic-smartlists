@@ -262,3 +262,17 @@ all actual new dialog tests ran the isolated copy. Isolated settings restored.
 v0.4.3-test withdrawn; use v0.4.4-test.
 Patcher SHA256: 046e5978110c874c6178b71d248665dbac220bca6545297aca099204439de032
 Native DLL SHA256: 8d1420eb978edb01c2ab0af3bf6d0d9461ed2c50c3f875af488443e463402403
+
+v0.4.4 release preparation - 5 December 2026
+User confirmed the final features and taller patcher work perfectly.
+Release name: Dynamic Smart Lists & Advanced Search.
+Only patcher title/version wording changed for release. Native extension SHA256
+remains 8d1420eb978edb01c2ab0af3bf6d0d9461ed2c50c3f875af488443e463402403.
+Standalone patcher is 311296 bytes; DLL is 282624 bytes. No complete vendor EXE
+or profile is distributed. Documentation explains separate/both feature choices,
+program-only patching, unchanged collection files and user-managed backups.
+Documentation local links checked. New promotional artwork awaits user screenshots.
+Release patcher SHA256: dd3c62f177846f081e2997e653b57b90090df05b54b9aee94889aff253756d6c
+Final release package: PASS all 17 file-operation checks, including independent
+Smart Lists-only and Advanced Search-only selections and exact reversal.
+PASS upgrade/removal from published v0.3.2; executable and backup unchanged.

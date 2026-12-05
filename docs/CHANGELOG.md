@@ -1,5 +1,19 @@
 # Changes
 
+## v0.4.4
+
+- Provide Dynamic Smart Lists and Advanced Search in one lightweight, reversible patcher, with either feature or both selectable independently.
+- Add native Advanced Search for Track Collection and Beatport. Combine Artist, Title, BPM, Key, Mix, Genre and Label as AND conditions.
+- Add Master Artist, BPM, Key, Genre and Label to Advanced Search, including Original / Current choices for BPM and Key.
+- Add Advanced Search to the context menu of Search directly under Beatport, above the native import commands.
+- Accept Clear followed by an empty Search; remember choices separately for Collection and Beatport.
+- Retain the existing Dynamic Smart Lists functionality and native matching operators.
+- Fix Original / Current dropdown skin height and redraw behavior. Correct form invalidation and remove the extra context-menu divider.
+- Increase patcher height so its buttons remain fully visible.
+- Tested locally by the user; native query/control checks, 200 toggle cycles, 400 selections, patcher install/removal and previous-release upgrade/reversal checks passed.
+
+Development history: v0.4.0-test introduced the combined package; v0.4.1-test added Advanced Search Master values; v0.4.2-test corrected context-menu placement. v0.4.3-test was withdrawn after live testing found an incorrect form repaint call. v0.4.4-test corrected that call and dropdown geometry; the final patcher also increases window height. The released native extension is identical to the tested v0.4.4-test extension.
+
 ## v0.3.2
 
 - Add Master checkboxes for Artist, Title, Release/Album, Label and Remixer.
