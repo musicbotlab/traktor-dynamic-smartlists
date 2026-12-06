@@ -91,20 +91,97 @@ static bool resolveTree(Expr*e,Context*c){int i=0;for(;e&&i<512;i++,e=e->hasNext
   }else if(e->attr==bpmAttr){if(s->len==0||s->len>40)return false;char number[41];memcpy(number,chars(s),s->len);number[s->len]=0;char *end;float f=strtof(number,&end);if(end==number||*end||!isfinite(f))return false;replaceFloat(&e->value,f);}
   else if(e->attr==20){Str copy=*s;char val[100];if(copy.len>=sizeof(val)||!copy.len)return false;memcpy(val,chars(s),s->len);val[s->len]=0;Str literal=strview(val);if(!originalValue(&e->value,e->attr,&literal))return false;}
  }return e==0;}
+#include "offline_locker.inc"
+#include "smartlist_locker.inc"
+
+// Local playlists enter the collection backend through the browser's
+// candidate-key filter, rather than the collection-wide query wrappers.
+typedef uintptr_t(*PlaylistFilter)(void*,Expr*,void*,void*,void*,void*,void*);
+static PlaylistFilter originalPlaylistFilter;
+static uintptr_t scopedPlaylistFilter(void*database,Expr*expr,void*order,void*input,
+                                      void*matches,void*work,void*options){
+ void*previous=offlineLockerDatabase;
+ offlineLockerDatabase=database;
+ uintptr_t result=originalPlaylistFilter(database,expr,order,input,matches,work,options);
+ offlineLockerDatabase=previous;
+ return result;
+}
+
+static bool usesOfflineLocker(const Expr*expr){
+ for(unsigned depth=0;expr&&depth<512;depth++,expr=expr->hasNext?expr->next:0)
+  if(offlineClauseKind(expr))return true;
+ return false;
+}
+
 static void runQuery(Query fn,void*db,Expr*e,void*callback){bool needs=false;for(Expr*p=e;p;p=p->hasNext?p->next:0){if(p->value.tag==3&&(token((Str*)&p->value)||p->attr==bpmAttr||p->attr==20)){needs=true;break;}}
  if(!needs){fn(db,e,callback);return;}Expr copy;((void*(*)(Expr*,Expr*))(base+0x827600))(&copy,e);Context c=snapshot();if(resolveTree(&copy,&c))fn(db,&copy,callback);destroyExpr(&copy);}
-static void queryHook(void*db,Expr*e,void*cb){runQuery(originalQuery,db,e,cb);}
-static void keysHook(void*db,Expr*e,void*cb){runQuery(originalKeys,db,e,cb);}
-static int countHook(void*db,Expr*e){Expr copy;((void*(*)(Expr*,Expr*))(base+0x827600))(&copy,e);Context c=snapshot();int n=resolveTree(&copy,&c)?originalCount(db,&copy):0;destroyExpr(&copy);return n;}
-typedef struct {void*manager;Str path;Context previous;bool used;} Watched;
+static void runCollectionQuery(Query query,void*db,Expr*expr,void*callback){
+ void*previous=offlineLockerDatabase;
+ offlineLockerDatabase=db;
+ runQuery(query,db,expr,callback);
+ offlineLockerDatabase=previous;
+}
+static void queryHook(void*db,Expr*expr,void*callback){runCollectionQuery(originalQuery,db,expr,callback);}
+static void keysHook(void*db,Expr*expr,void*callback){runCollectionQuery(originalKeys,db,expr,callback);}
+static int countHook(void*db,Expr*e){
+ Expr copy;
+ ((void*(*)(Expr*,Expr*))(base+0x827600))(&copy,e);
+ Context c=snapshot();
+ void*previous=offlineLockerDatabase;
+ offlineLockerDatabase=db;
+ int n=resolveTree(&copy,&c)?originalCount(db,&copy):0;
+ offlineLockerDatabase=previous;
+ destroyExpr(&copy);
+ return n;
+}
+typedef struct {void*manager;Str path;Context previous;bool used;
+ bool locker;
+ unsigned lockerVersion;
+} Watched;
 static Watched watched[32];static bool refreshing;static UINT_PTR timer;
 static bool sameContext(Context*a,Context*b){if(!(a->valid==b->valid&&a->track==b->track&&a->source==b->source&&a->key==b->key&&a->currentKey==b->currentKey&&a->bpm==b->bpm&&a->currentBpm==b->currentBpm&&!strcmp(a->genre,b->genre)))return false;for(int i=0;i<EXTRA_MASTER_FIELDS;i++)if(strcmp(a->text[i],b->text[i]))return false;return true;}
-static bool dynamicPath(void*manager,Str*path){void*item=0;((void*(*)(void*,void**,Str*))(base+0x84c6c0))(manager,&item,path);void*smart=item?((void*(*)(void*,int,void*,void*,int))(base+0x2a339ee))(item,0,(void*)(base+0x21b72260),(void*)(base+0x21b72290),0):0;bool result=smart&&scan((Expr*)((char*)smart+0x168))>0;if(item)((void(*)(void*))(base+0xcef510))(item);return result;}
-static void CALLBACK refreshTimer(HWND hwnd,UINT msg,UINT_PTR id,DWORD tick){if(refreshing)return;refreshing=true;Context now=snapshot();for(int i=0;i<32;i++){Watched*w=&watched[i];if(!w->used||sameContext(&w->previous,&now))continue;w->previous=now;if(dynamicPath(w->manager,&w->path))originalRefresh(w->manager,&w->path);}refreshing=false;}
+static unsigned dynamicPath(void*manager,Str*path){
+ void*item=0;
+ ((void*(*)(void*,void**,Str*))(base+0x84c6c0))(manager,&item,path);
+ void*smart=item?((void*(*)(void*,int,void*,void*,int))(base+0x2a339ee))(item,0,(void*)(base+0x21b72260),(void*)(base+0x21b72290),0):0;
+ unsigned result=0;
+ if(smart){
+  Expr*expr=(Expr*)((char*)smart+0x168);
+  if(scan(expr))result|=1;
+  if(usesOfflineLocker(expr))result|=2;
+ }
+ if(item)((void(*)(void*))(base+0xcef510))(item);
+ return result;
+}
+static void CALLBACK refreshTimer(HWND hwnd,UINT msg,UINT_PTR id,DWORD tick){
+ if(refreshing)return;
+ refreshing=true;
+ Context now=snapshot();
+ for(int i=0;i<32;i++){
+  Watched*w=&watched[i];
+  if(!w->used)continue;
+  bool changed=!sameContext(&w->previous,&now);
+  if(w->locker){
+   unsigned version=offlineVersion();
+   changed|=w->lockerVersion!=version;
+   w->lockerVersion=version;
+  }
+  if(changed){
+   w->previous=now;
+   if(dynamicPath(w->manager,&w->path))originalRefresh(w->manager,&w->path);
+  }
+ }
+ refreshing=false;
+}
 static void refreshHook(void*manager,Str*path){
- if(GetCurrentThreadId()==*(DWORD*)((char*)manager+0xa8)&&dynamicPath(manager,path)){
+ unsigned mode=GetCurrentThreadId()==*(DWORD*)((char*)manager+0xa8)?dynamicPath(manager,path):0;
+ if(mode){
   int slot=-1;for(int i=0;i<32;i++){if(watched[i].used&&watched[i].manager==manager&&watched[i].path.len==path->len&&!memcmp(chars(&watched[i].path),chars(path),path->len)){slot=i;break;}if(!watched[i].used&&slot<0)slot=i;}
   if(slot>=0&&!watched[slot].used){Watched*w=&watched[slot];w->manager=manager;((void*(*)(Str*,Str*))(base+0x4ed310))(&w->path,path);w->previous=snapshot();w->used=true;}
+  if(slot>=0){
+   watched[slot].locker=(mode&2)!=0;
+   if(watched[slot].locker)watched[slot].lockerVersion=offlineVersion();
+  }
   if(!timer)timer=SetTimer(0,0,350,refreshTimer);
  }originalRefresh(manager,path);}
 typedef struct {void*model;int attr;} ModelTag;
@@ -182,12 +259,26 @@ __declspec(dllexport) DWORD WINAPI Install(void*unused){
  base=(uintptr_t)GetModuleHandleW(0);if(memcmp((void*)(base+0x227bf000),"TDYNPROBE1",10))return 1;bpmAttr=4;genreAttr=10;
  int features=extensionFeatures();originalValue=(ValueParse)(base+0xd021b0);
  if(features&1){
-  uintptr_t addresses[]={0xd021b0,0xcf6330,0xcf6590,0xcf51b0,0xca7a20,0xca7b10,0x8558f0};
-  for(int i=0;i<7;i++)if(*(unsigned char*)(base+addresses[i])!=0x48)return 2;
-  originalValue=hook(0xd021b0,8,valueHook);originalQuery=hook(0xcf6330,8,queryHook);originalKeys=hook(0xcf6590,10,keysHook);originalCount=hook(0xcf51b0,10,countHook);
-  if(!originalValue||!originalQuery||!originalKeys||!originalCount)return 3;
+  uintptr_t addresses[]={0xd021b0,0xca7a20,0xca7b10,0x8558f0};
+  for(unsigned i=0;i<sizeof(addresses)/sizeof(*addresses);i++)if(*(unsigned char*)(base+addresses[i])!=0x48)return 2;
+  originalValue=hook(0xd021b0,8,valueHook);
+  if(!originalValue)return 3;
   if(!installMasterModels()||!installMasterRows())return 4;
   originalRefresh=hook(0x8558f0,8,refreshHook);if(!originalRefresh)return 5;
+ }
+ if(features&3){
+  if(!installOfflineLocker()||((features&1)&&!installSmartLocker()))return 9;
+  static const unsigned char filterSignature[]={0x48,0x89,0x5c,0x24,0x08,0x48,0x89,0x74,0x24,0x10};
+  if(memcmp((const void*)(base+0xcf4580),filterSignature,sizeof(filterSignature)))return 9;
+  originalPlaylistFilter=hook(0xcf4580,sizeof(filterSignature),scopedPlaylistFilter);
+  if(!originalPlaylistFilter)return 9;
+
+  uintptr_t addresses[]={0xcf6330,0xcf6590,0xcf51b0};
+  for(unsigned i=0;i<sizeof(addresses)/sizeof(*addresses);i++)if(*(unsigned char*)(base+addresses[i])!=0x48)return 2;
+  originalQuery=hook(0xcf6330,8,queryHook);
+  originalKeys=hook(0xcf6590,10,keysHook);
+  originalCount=hook(0xcf51b0,10,countHook);
+  if(!originalQuery||!originalKeys||!originalCount)return 3;
  }
  if((features&2)&&!installAdvancedSearch())return 6;if((features&4)&&!installScaleProbe())return 8;return 0;
 }

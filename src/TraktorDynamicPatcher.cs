@@ -14,14 +14,14 @@ using System.Drawing;
 
 #if DEDICATED_SCALING
 [assembly: AssemblyTitle("Traktor Windows Scaling Fix")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyInformationalVersion("1.0.1")]
 #else
 [assembly: AssemblyTitle("Traktor Extensions Patcher")]
-[assembly: AssemblyVersion("0.5.1.0")]
-[assembly: AssemblyFileVersion("0.5.1.0")]
-[assembly: AssemblyInformationalVersion("0.5.1")]
+[assembly: AssemblyVersion("0.5.2.0")]
+[assembly: AssemblyFileVersion("0.5.2.0")]
+[assembly: AssemblyInformationalVersion("0.5.2")]
 
 #endif
 
@@ -46,15 +46,15 @@ public static class PatcherCore {
  public const string ExeName="Traktor Pro 4.exe";
 #if DEDICATED_SCALING
  public const string DllName="TraktorWinUiScaling.dll",BackupName="Traktor Pro 4.exe.scaling-original";
- const string ReleaseName="Traktor Windows Scaling Fix v1.0.0";
+ const string ReleaseName="Traktor Windows Scaling Fix v1.0.1";
 #else
  public const string DllName="TraktorNativeTokens.dll",BackupName="Traktor Pro 4.exe.dynamic-original";
- const string ReleaseName="Traktor Extensions v0.5.1";
+ const string ReleaseName="Traktor Extensions v0.5.2";
  public const int ScalingFeature=4;
 #endif
  public static readonly PatchPayload Payload=PatchPayload.Load();
 #if DEDICATED_SCALING
- static bool KnownDll(string hash){return hash==Payload.DllHash;}
+ static bool KnownDll(string hash){return hash==Payload.DllHash||hash=="22125b4b080da6021e92df88f5e5c3de8a2e5d96d6bc525c8e8992df20a77877";}
 #else
  static bool KnownDll(string hash){return hash==Payload.DllHash||hash=="3aec2e369426dc264751abb2a547ef9c269c7e3ccb2d7f3612d1f5dd06c14042"||hash=="c1b8522eb74e19515dda620baff2a8e3d54a943b2f1e129d8a749f5e0c4f4de9"||hash=="3fd3c609e71295fbc59530d19ec8f8261cd972f3574f79fa86d5405c152e601f"||hash=="8d1420eb978edb01c2ab0af3bf6d0d9461ed2c50c3f875af488443e463402403"||hash=="0d074ee45d39a5ed9aba7fb573c2918e04c353b9888585b1efbc46fa0e0a2b5e"||hash=="ec97b6de80f0924c17e152581bffdeb91a089fdd9862c044f35e65589e3ef7db"||hash=="019b3634501bcf1ac29249a98e6cb327646ee897af155c82d7289967670a8253"||hash=="d9e64d6a0c143f56a86a821c23047ba3dc34a0534f73d73515efc8d0dcc65e03"||hash=="99ad7e0d4358d1d6526b78edde222dd60a314e117d2f4e85d8af567718e89cbf"||hash=="306e1f59fe7d0d6bed99535e39b9905873334576b2331a47a765b519178a957a"||hash=="d398a11dae2882db60b284fc994f390be08292fabd7819d13b365894ad303af2"||hash=="860f6e5e360ea7a808689352bf7510356f18d6418d4d56a972c67be452a356d0"||hash=="ecfb4e44c953838a7af5128a87ba998a3e7fa535c1f6b902e17508b71cfc8137"||hash=="8de224c8a7345e164676e99274773f623dff2de416e0572bab09b31ad6e4b3fa"||hash=="892288996ba4adfba7532d0bdcc3e4a8e2a871c4cbfd902a1f4b74458671effa"||hash=="93db7327f735dd4158177984d610be64316253994c975c019f04e4ad9ed29f11"||hash=="1d3154d903babe6a31dd113aed8d4069fe8e4ea54092dcee05e5d1db1941633f"||hash=="cbe5f7b3bd8c1ca1e1c1cac39beabd7a32f5418369be777557b178c2255635d3"||hash=="c8dc1272f02e7deb88678d346cda3f8310586c10345eb7d751f66adb57435ca8";}
 #endif
@@ -230,8 +230,8 @@ public sealed class PatcherWindow:Form {
  static readonly bool ScalingOnly=false;
 #endif
  int Selection(){return (smart.Checked?1:0)|(advanced.Checked?2:0)|(scaling.Checked?4:0);}
- public PatcherWindow(){Text=ScalingOnly?"Traktor Interface Scaling Patcher v0.5.1":"Traktor Extensions Patcher v0.5.1";ClientSize=new Size(730,ScalingOnly?355:465);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;Font=new Font("Segoe UI",10);StartPosition=FormStartPosition.CenterScreen;
-  Controls.Add(new Label{Text=ScalingOnly?"Traktor Interface Scaling v0.5.1":"Traktor Extensions v0.5.1",Font=new Font("Segoe UI",15,FontStyle.Bold),Location=new Point(22,20),AutoSize=true});
+ public PatcherWindow(){Text=ScalingOnly?"Traktor Interface Scaling Patcher v0.5.2":"Traktor Extensions Patcher v0.5.2";ClientSize=new Size(730,ScalingOnly?355:465);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;Font=new Font("Segoe UI",10);StartPosition=FormStartPosition.CenterScreen;
+  Controls.Add(new Label{Text=ScalingOnly?"Traktor Interface Scaling v0.5.2":"Traktor Extensions v0.5.2",Font=new Font("Segoe UI",15,FontStyle.Bold),Location=new Point(22,20),AutoSize=true});
   Controls.Add(new Label{Text=ScalingOnly?"Enable or remove Interface Scaling for Traktor 4.5.1 build 21.\r\nExisting Dynamic Smart Lists and Advanced Search selections are preserved.":"Uses your normal collection and settings. Saves a copy of the original executable.\r\nRun this patcher again to update or remove the patch.",Location=new Point(24,65),Size=new Size(680,48)});
   folder.SetBounds(24,128,565,28);folder.Text=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Native Instruments","Traktor Pro 4");Controls.Add(folder);
   browse.Text="Browse\u2026";browse.SetBounds(600,127,105,31);browse.Click+=delegate{using(var d=new FolderBrowserDialog()){d.Description="Select the folder containing Traktor Pro 4.exe";d.SelectedPath=folder.Text;if(d.ShowDialog(this)==DialogResult.OK){folder.Text=d.SelectedPath;Check();}}};Controls.Add(browse);

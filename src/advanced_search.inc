@@ -1,7 +1,9 @@
 #include <stdlib.h>
 #include "advanced_search_signatures.h"
 #define ADVANCED_COMMAND 0x5a1701
-typedef struct {char value[7][513];char summary[1600];unsigned revision;bool useMaster[7],useCurrent[7];} AdvancedFilters;
+typedef struct {char value[7][513];char summary[1600];unsigned revision;bool useMaster[7],useCurrent[7];
+ int offlineLocker;
+} AdvancedFilters;
 static AdvancedFilters advancedStates[2],editing;
 static int dialogScope;
 #define filters advancedStates[dialogScope]
@@ -42,6 +44,20 @@ static bool nativeBpmParameter(const char*single,char*out,size_t size){
 static const char*advancedTestStatePath;
 #endif
 static void statePath(char*out){
+#ifdef OFFLINE_LOCKER_TEST
+ char testPath[2048];
+ DWORD testLength=GetModuleFileNameA(module,testPath,sizeof(testPath));
+ if(testLength&&testLength<sizeof(testPath)){
+  char*separator=strrchr(testPath,'\\');
+  if(separator){
+   *separator=0;
+   snprintf(out,2048,"%s\\AdvancedSearch.ini",testPath);
+   return;
+  }
+ }
+ out[0]=0;
+ return;
+#endif
 #ifdef GENRE_OWNERSHIP_TESTS
  if(advancedTestStatePath){snprintf(out,2048,"%s",advancedTestStatePath);return;}
 #endif
@@ -53,11 +69,20 @@ static void saveAdvancedState(const AdvancedFilters*f){
  char path[2048],section[40],masters[40],current[40];statePath(path);if(!path[0])return;
  snprintf(section,sizeof(section),"%s Fields",dialogScope?"Beatport":"Collection");snprintf(masters,sizeof(masters),"%s Master",dialogScope?"Beatport":"Collection");snprintf(current,sizeof(current),"%s Current",dialogScope?"Beatport":"Collection");
  for(int i=0;i<7;i++){char key[8],encoded[1025];snprintf(key,sizeof(key),"%d",i);size_t n=strlen(f->value[i]);for(size_t j=0;j<n;j++)sprintf(encoded+j*2,"%02x",(unsigned char)f->value[i][j]);encoded[n*2]=0;WritePrivateProfileStringA(section,key,encoded,path);WritePrivateProfileStringA(masters,key,f->useMaster[i]?"1":"0",path);WritePrivateProfileStringA(current,key,f->useCurrent[i]?"1":"0",path);}
+ if(!dialogScope){
+  char selected[4];
+  snprintf(selected,sizeof(selected),"%d",f->offlineLocker);
+  WritePrivateProfileStringA(section,"OfflineLocker",selected,path);
+ }
 }
 static void loadAdvancedState(void){
  if(stateLoaded[dialogScope])return;stateLoaded[dialogScope]=true;char path[2048],section[40],masters[40],current[40];statePath(path);if(!path[0])return;
  snprintf(section,sizeof(section),"%s Fields",dialogScope?"Beatport":"Collection");snprintf(masters,sizeof(masters),"%s Master",dialogScope?"Beatport":"Collection");snprintf(current,sizeof(current),"%s Current",dialogScope?"Beatport":"Collection");
  for(int i=0;i<7;i++){char key[8],encoded[1026];snprintf(key,sizeof(key),"%d",i);DWORD n=GetPrivateProfileStringA(section,key,"",encoded,sizeof(encoded),path);if(n<=1024&&!(n%2)){bool ok=true;for(DWORD j=0;j<n;j+=2){unsigned char a=encoded[j],b=encoded[j+1];int x=a>='0'&&a<='9'?a-'0':a>='a'&&a<='f'?a-'a'+10:-1;int y=b>='0'&&b<='9'?b-'0':b>='a'&&b<='f'?b-'a'+10:-1;if(x<0||y<0||!(x*16+y)){ok=false;break;}filters.value[i][j/2]=(char)(x*16+y);}filters.value[i][ok?n/2:0]=0;}filters.useMaster[i]=advancedMasterField(i)&&GetPrivateProfileIntA(masters,key,0,path)==1;filters.useCurrent[i]=(i==2||i==3)&&GetPrivateProfileIntA(current,key,0,path)==1;}
+ if(!dialogScope){
+  unsigned mode=GetPrivateProfileIntA(section,"OfflineLocker",0,path);
+  filters.offlineLocker=mode<3?mode:0;
+ }
 }
 static bool browserFields(void*b,int*count,bool*streaming){
  uintptr_t begin=ptr((uintptr_t)b+0x4c8),end=ptr((uintptr_t)b+0x4d0);if(end<begin||(end-begin)%4||end-begin>512||end-begin<20)return false;
@@ -75,6 +100,7 @@ static bool(*originalFormatter)(Str*,int,Str*);
 #ifdef GENRE_OWNERSHIP_TESTS
 static FILE*advancedTestLog;
 #endif
+static const char*lockerChoices[]={"Yes","No"};
 static bool collectionTree(Expr*out,AdvancedFilters*f){
  if(!resolveMaster(f))return false;Expr combined;initExpr(&combined);Expr*tail=0;bool ok=true;int total=0;
  for(int i=0;i<7&&ok;i++)if(f->value[i][0]){
@@ -100,6 +126,19 @@ static bool collectionTree(Expr*out,AdvancedFilters*f){
    if(!node)ok=false;else{((void*(*)(Expr*,Expr*))(base+0x827600))(node,&clause);if(tail){tail->next=node;tail->hasNext=true;tail->join=0;}tail=node;total++;}
   }
   if(attempted)destroyExpr(&clause);destroyString(&part);destroyString(&error);
+ }
+ if(ok&&f->offlineLocker){
+  Expr*node=total?((void*(*)(size_t))(base+0x2a2b9b0))(sizeof(Expr)):&combined;
+  if(!node)ok=false;
+  else{
+   initExpr(node);
+   node->attr=offlineLockerAttribute;
+   node->op=0;
+   node->value.tag=0;
+   node->value.data[0]=f->offlineLocker==1;
+   if(tail){tail->next=node;tail->hasNext=true;tail->join=0;}
+   total++;
+  }
  }
  if(ok&&total)((void*(*)(Expr*,Expr*))(base+0x827600))(out,&combined);else ok=false;
  destroyExpr(&combined);return ok;

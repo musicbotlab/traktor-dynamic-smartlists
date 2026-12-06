@@ -10,7 +10,7 @@ public sealed class ScalingPatcherWindow : Form {
  readonly Button browse=new Button(),check=new Button(),apply=new Button(),remove=new Button();
 
  public ScalingPatcherWindow(){
-  Text="Traktor Windows Scaling Fix v1.0.0";
+  Text="Traktor Windows Scaling Fix v1.0.1";
   ClientSize=new Size(730,315);
   FormBorderStyle=FormBorderStyle.FixedDialog;
   MaximizeBox=false;

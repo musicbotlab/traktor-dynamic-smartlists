@@ -1,5 +1,12 @@
 # Changes
 
+## v0.5.2 and Windows Scaling Fix v1.0.1
+
+- Add **Locker → is → Yes / No** to Dynamic Smart Lists.
+- Add **Locker** to Track Collection Advanced Search, including open collection playlists.
+- Apply **Menu text size** to the Smart List editor and both Advanced Search dialogs. Native bounds grow with the controls, up to the available monitor area.
+- Support updates from Traktor Extensions v0.5.1 and Windows Scaling Fix v1.0.0.
+
 ## v0.4.5
 
 - Fix missing Master controls when switching between text fields on the same Smartlist rule, including Producer → Artist and Mix → Label.

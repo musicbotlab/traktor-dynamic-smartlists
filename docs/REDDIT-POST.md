@@ -22,9 +22,15 @@ Artist, BPM, Key, Genre and Label can use the master track, with Original / Curr
 
 Open it from **Search In → Advanced**, or right-click **Search directly under Beatport → Advanced Search**. **Clear → Search** resets the filters. Master values are read when you submit the search; Smart Lists are the part that refreshes automatically.
 
+**New in v0.5.2**
+
+You can now filter Beatport tracks by **Offline Locker** membership. In a Smart List, pick **Locker → is → Yes** or **No**. In **Track Collection Advanced Search**, use the **Locker** dropdown with your collection or a playlist open. **No** means the track is outside your locker. Streaming and download eligibility depend on your account and the track’s availability.
+
+If you use **Interface Scaling** in the combined patcher, **Menu text size** now also sizes the Smart List editor and both Advanced Search dialogs.
+
 **Get it running**
 
-This is for **Traktor Pro 4.5.1 build 21 on Windows x64 only**. Download the single patcher EXE, close Traktor, run the patcher as administrator, and choose Dynamic Smart Lists, Advanced Search, or both. Apply the patch, then launch Traktor normally. It uses your usual collection and settings, with no helper to start each time. **The patcher only changes program files; it does not edit your collection, music, playlists or existing Smart Lists.** Lists you create inside Traktor are saved by Traktor as usual. The same patcher can update or remove it, and saves the original executable for reversal.
+This is for **Traktor Pro 4.5.1 build 21 on Windows x64 only**. Download the single patcher EXE, close Traktor, run the patcher as administrator, and choose Dynamic Smart Lists, Advanced Search, or both. Apply the patch, then launch Traktor normally. If you already have the patch, choose **Update patch**. It uses your usual collection and settings, with no helper to start each time. **The patcher only changes program files; it does not edit your collection, music, playlists or existing Smart Lists.** Lists you create inside Traktor are saved by Traktor as usual. The same patcher can update or remove it, and saves the original executable for reversal.
 
 **Download and illustrated guide:** https://github.com/musicbotlab/traktor-dynamic-smartlists
 

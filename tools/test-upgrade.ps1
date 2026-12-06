@@ -8,7 +8,8 @@ $supported+=@('ca4efd8620972bdc33694b599b2cd477c6706df69a95468bd0ff9e64f15c8edd'
 $supported+=@('acd65a27f03a9938e371391505d2c4730b06edc3412570066c631e6f27f031fc')
 $supported+=@('f069b1210bb49e05c96bdd8e8718242e81d8d17676b544723b3a1fbf9bd624b5')
 $supported+=@('7b5819ac3f2be3862763999b27e705eb875f7586cb0812e8d3fd8ed8e125726c')
-if((Get-FileHash -LiteralPath $PreviousPatcher).Hash -notin $supported){throw 'Supply a recognized published patcher, including v0.4.5.'}
+$supported+=@('7d5c15d6f9bb45cc1f1c9f5136f1b1d774d12da370889d4257145fb4e8351408')
+if((Get-FileHash -LiteralPath $PreviousPatcher).Hash -notin $supported){throw 'Supply a recognized published patcher, including v0.5.1.'}
 $previous=[Reflection.Assembly]::LoadFile((Resolve-Path -LiteralPath $PreviousPatcher).Path)
 $stream=$previous.GetManifestResourceStream('extension');$bytes=New-Object IO.MemoryStream
 try{$stream.CopyTo($bytes);$oldDll=$bytes.ToArray()}finally{$stream.Dispose();$bytes.Dispose()}

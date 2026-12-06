@@ -10,7 +10,7 @@ static void(*scaleOriginalLabelPaint)(void*,void*);
 static int scaleTextHeightLimit;
 static bool scaleMenuBuilding;
 static unsigned scalePreferencesPaintDepth;
-static bool scalePopupUsesPreferencesRatio;
+static unsigned scalePopupDialogKind;
 static void(*scaleOriginalMenuPaint)(void*,void*);
 static void*(*scaleOriginalFormFont)(void*);
 #define SCALE_FONT_CACHE_SIZE 128
@@ -27,7 +27,8 @@ static void*scaleMenuFont(void*source,uintptr_t caller){
  int percent=scaleCommittedTextPercent;
  // Menu measurement and pointer hit testing run outside the paint scope.
  // All three paths need the ratio chosen when the popup was opened.
- if(percent>100&&(popup?scalePopupUsesPreferencesRatio:scalePreferencesPaintDepth!=0))percent=100;
+ if(popup&&(scalePopupDialogKind==ScaleSmartList||scalePopupDialogKind==ScaleAdvancedSearch))percent=100;
+ else if(percent>100&&(popup?scalePopupDialogKind==ScalePreferences:scalePreferencesPaintDepth!=0))percent=100;
  if(percent==100||type!=2||points<1||points>100)return source;
  int desired=(points*percent+50)/100;
  if(desired<1)desired=1;
@@ -59,7 +60,7 @@ static void*scaleMenuFont(void*source,uintptr_t caller){
 static void scalePopupWillShow(void){
  HWND window=GetFocus();
  if(!window)window=GetForegroundWindow();
- scalePopupUsesPreferencesRatio=scalePreferencesPaintDepth||scaleIsPreferences(window);
+ scalePopupDialogKind=scalePreferencesPaintDepth?ScalePreferences:scaleDialogKind(window);
 }
 static int scaleMenuHeight(void*font){return scaleOriginalMenuHeight(scaleMenuFont(font,(uintptr_t)__builtin_return_address(0)));}
 static int scaleMenuWidth(void*font,const char*text,int length){return scaleOriginalMenuWidth(scaleMenuFont(font,(uintptr_t)__builtin_return_address(0)),text,length);}

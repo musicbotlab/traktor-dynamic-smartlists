@@ -18,7 +18,8 @@ static bool scaleObjectLive(unsigned i){
  if(!h||!IsWindow(h)||!ReadProcessMemory(GetCurrentProcess(),scaleObjects[i],fields,sizeof(fields),&got)||got!=sizeof(fields)||fields[3]!=(uintptr_t)h)return false;
  return fields[0]==base+0x21025648||fields[0]==base+0x21025348||fields[0]==base+0x21024df8;
 }
-static HWND scalePreferencesHost,scaleLastCheckedHost;
+static HWND scaleTextDialogHost,scaleLastCheckedHost;
+static unsigned scaleTextDialogKind;
 static HWND scaleSplashWindow;
 static void*scaleSplashObject;
 static unsigned scaleSplashDepth;
@@ -30,7 +31,7 @@ static void scaleAttachProbe(void*o,HWND h){
   if(o==scaleSplashObject){scaleSplashObject=0;scaleSplashWindow=0;scaleSplashCentered=false;}
   HWND old=*(HWND*)((char*)o+0x18);
   HWND root=old?GetAncestor(old,GA_ROOT):0;
-  if(root==scalePreferencesHost)scalePreferencesHost=0;
+  if(root==scaleTextDialogHost){scaleTextDialogHost=0;scaleTextDialogKind=0;}
   if(root==scaleLastCheckedHost)scaleLastCheckedHost=0;
  }
  if(!h)for(unsigned i=0;i<scaleSeen;i++)if(scaleObjects[i]==o){scaleObjects[i]=0;scaleHandles[i]=0;}
@@ -59,34 +60,42 @@ static void scaleQueueFullscreenUpdate(HWND window){
   scaleFullscreenPending=PostMessageW(window,SCALE_FULLSCREEN_UPDATE,0,0)!=0;
 }
 
-// Preferences lays out controls in logical units. Give the entire native
-// dialog the corresponding DPI ratio so spacing and click targets grow with
-// the font. Bound the ratio by the current monitor's available work area.
-static bool scaleIsPreferences(HWND window){
- if(!window||window==scaleSubclassWindow)return false;
+// Both the canvas and its pointer coordinates use the native window ratio.
+enum { ScalePreferences=1, ScaleSmartList, ScaleAdvancedSearch };
+static unsigned scaleDialogKind(HWND window){
+ if(!window||window==scaleSubclassWindow)return 0;
  HWND host=GetAncestor(window,GA_ROOT);
- if(host&&host==scalePreferencesHost)return true;
- if(!host||host==scaleLastCheckedHost)return false;
+ if(!host)return 0;
+ if(host==scaleTextDialogHost)return scaleTextDialogKind;
+ if(host==scaleLastCheckedHost)return 0;
+ wchar_t title[48];
+ if(!GetWindowTextW(host,title,48))return 0;
  scaleLastCheckedHost=host;
- wchar_t title[32];
- if(!host||!GetWindowTextW(host,title,32)||wcscmp(title,L"Preferences"))return false;
- scalePreferencesHost=host;
- return true;
+ unsigned kind=0;
+ if(!wcscmp(title,L"Preferences"))kind=ScalePreferences;
+ else if(!_wcsicmp(title,L"Smartlist"))kind=ScaleSmartList;
+ else if(!wcscmp(title,L"Track Collection Advanced Search")||
+         !wcscmp(title,L"Beatport Advanced Search"))kind=ScaleAdvancedSearch;
+ if(kind){scaleTextDialogHost=host;scaleTextDialogKind=kind;}
+ return kind;
 }
-static float scaleFitPreferenceRatio(HWND window,float baseRatio,int percent){
- if(percent<=100)return baseRatio;
+
+static float scaleFitDialogRatio(HWND window,unsigned kind,float baseRatio,int percent){
+ if(!kind||percent==100||(kind==ScalePreferences&&percent<100))return baseRatio;
  float target=baseRatio*percent/100.0f;
+ if(percent<100)return target;
+ const int widths[]={0,654,625,620},heights[]={0,750,400,406};
  MONITORINFO monitor={.cbSize=sizeof(monitor)};
  if(GetMonitorInfoW(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&monitor)){
   // Reserve room for the Windows title bar and frame.
-  float width=(monitor.rcWork.right-monitor.rcWork.left-32)/654.0f;
-  float height=(monitor.rcWork.bottom-monitor.rcWork.top-72)/750.0f;
+  float width=(monitor.rcWork.right-monitor.rcWork.left-32)/(float)widths[kind];
+  float height=(monitor.rcWork.bottom-monitor.rcWork.top-72)/(float)heights[kind];
   target=fminf(target,fminf(width,height));
  }
  return fmaxf(baseRatio,target);
 }
-static float scalePreferenceRatio(HWND window,float baseRatio,int percent){
- return percent>100&&scaleIsPreferences(window)?scaleFitPreferenceRatio(window,baseRatio,percent):baseRatio;
+static float scaleDialogRatio(HWND window,float baseRatio,int percent){
+ return scaleFitDialogRatio(window,scaleDialogKind(window),baseRatio,percent);
 }
 static void scaleInvalidateText(void){
  if(!scaleTextRedrawPending&&scaleSubclassWindow)
@@ -142,7 +151,7 @@ static void scaleAttachMain(void*o){
  if(scalePreviousProc){scaleSubclassWindow=h;scaleUiThread=GetCurrentThreadId();}
 }
 static bool scaleVirtualDpiCaller(uintptr_t caller){return caller>=base+0x1e90000&&caller<base+0x1ea0000&&!(caller>=base+0x1e93400&&caller<base+0x1e93450);}
-static UINT WINAPI scaleWindowDpiProbe(HWND h){if(!scaleSplashDepth&&h!=scaleSplashWindow&&scaleOverride>0&&scaleVirtualDpiCaller((uintptr_t)__builtin_return_address(0)))return (UINT)(scalePreferenceRatio(h,scaleOverride,scaleCommittedTextPercent)*96.0f+0.5f);return scaleOriginalWindowDpi(h);}
+static UINT WINAPI scaleWindowDpiProbe(HWND h){if(!scaleSplashDepth&&h!=scaleSplashWindow&&scaleOverride>0&&scaleVirtualDpiCaller((uintptr_t)__builtin_return_address(0)))return (UINT)(scaleDialogRatio(h,scaleOverride,scaleCommittedTextPercent)*96.0f+0.5f);return scaleOriginalWindowDpi(h);}
 static UINT WINAPI scaleSystemDpiProbe(void){if(!scaleSplashDepth&&scaleOverride>0&&scaleVirtualDpiCaller((uintptr_t)__builtin_return_address(0)))return (UINT)(scaleOverride*96.0f+0.5f);return scaleOriginalSystemDpi();}
 static void scaleReport(void){
 #ifdef UI_SCALE_DIAGNOSTICS
@@ -160,25 +169,30 @@ static float scaleRatioProbe(void*o){
  unsigned i,freeSlot=128;for(i=0;i<scaleSeen;i++){if(scaleObjects[i]==o)break;if(!scaleObjects[i]&&freeSlot==128)freeSlot=i;}
  if(i==scaleSeen){if(freeSlot<128)i=freeSlot;else if(scaleSeen<128)i=scaleSeen++;if(i<128)scaleObjects[i]=o;}
  if(i<scaleSeen)scaleHandles[i]=*(HWND*)((char*)o+0x18);
- return scalePreferenceRatio(*(HWND*)((char*)o+0x18),scaleOverride>0?scaleOverride:natural,scaleCommittedTextPercent);
+ return scaleDialogRatio(*(HWND*)((char*)o+0x18),scaleOverride>0?scaleOverride:natural,scaleCommittedTextPercent);
 }
-static float scaleGeometryRatioProbe(void*o,bool client){if(scaleSplashDepth||scaleIsSplashObject(o))return scaleOriginalGeometryRatio(o,client);return scalePreferenceRatio(*(HWND*)((char*)o+0x18),scaleOverride>0?scaleOverride:scaleOriginalGeometryRatio(o,client),scaleCommittedTextPercent);}
-static void scalePreferencesCreateBounds(unsigned char*options,HWND reference){
- if(scaleCommittedTextPercent<=100)return;
- // The Win32 creator gets a client rectangle and an optional UTF-8
- // caption. At this point the new window has no HWND to identify it by.
+static float scaleGeometryRatioProbe(void*o,bool client){if(scaleSplashDepth||scaleIsSplashObject(o))return scaleOriginalGeometryRatio(o,client);return scaleDialogRatio(*(HWND*)((char*)o+0x18),scaleOverride>0?scaleOverride:scaleOriginalGeometryRatio(o,client),scaleCommittedTextPercent);}
+static void scaleTextDialogCreateBounds(unsigned char*options,HWND reference){
+ if(scaleCommittedTextPercent==100)return;
+ // This creator receives a UTF-8 caption before a dialog HWND exists.
  unsigned flags;
  const char*title;
  memcpy(&flags,options,sizeof(flags));
- if((flags&0x15)!=0x15)return;
+ if(!(flags&1))return;
  memcpy(&title,options+0x20,sizeof(title));
- if(!title||strcmp(title,"Preferences"))return;
+ if(!title)return;
+ unsigned kind=0;
+ if(!strcmp(title,"Preferences"))kind=ScalePreferences;
+ else if(!_stricmp(title,"Smartlist"))kind=ScaleSmartList;
+ else if(!strcmp(title,"Track Collection Advanced Search")||
+         !strcmp(title,"Beatport Advanced Search"))kind=ScaleAdvancedSearch;
+ if(!kind)return;
 
  float natural=(reference?(float)scaleOriginalWindowDpi(reference):scaleOriginalSystemDpi())/96.0f;
  float baseRatio=scaleOverride>0?scaleOverride:natural;
  if(baseRatio<=0)return;
- float factor=scaleFitPreferenceRatio(reference,baseRatio,scaleCommittedTextPercent)/baseRatio;
- if(factor<=1)return;
+ float factor=scaleFitDialogRatio(reference,kind,baseRatio,scaleCommittedTextPercent)/baseRatio;
+ if(fabsf(factor-1.0f)<0.001f)return;
  RECT bounds;
  memcpy(&bounds,options+0xc,sizeof(bounds));
  int width=bounds.right-bounds.left,height=bounds.bottom-bounds.top;
@@ -189,10 +203,10 @@ static void scalePreferencesCreateBounds(unsigned char*options,HWND reference){
  GetModuleFileNameA(module,path,sizeof(path));
  char*slash=strrchr(path,'\\');
  if(slash){
-  strcpy(slash+1,"ui-scale-preferences-open.txt");
-  FILE*log=fopen(path,"w");
+  strcpy(slash+1,"ui-scale-dialog-open.txt");
+  FILE*log=fopen(path,"a");
   if(log){
-   fprintf(log,"TextScale=%d, client %dx%d -> %ldx%ld before creation\n",
+   fprintf(log,"%s TextScale=%d client %dx%d -> %ldx%ld\n",title,
            scaleCommittedTextPercent,width,height,bounds.right-bounds.left,bounds.bottom-bounds.top);
    fclose(log);
   }
@@ -208,7 +222,7 @@ static uintptr_t scaleCreateProbe(void*o,void*cfg,int show,unsigned style,unsign
   return result;
  }
  unsigned char options[0x48];memcpy(options,cfg,sizeof(options));options[8]=1;options[10]=0;options[11]=0;
- scalePreferencesCreateBounds(options,scaleSubclassWindow);
+ scaleTextDialogCreateBounds(options,scaleSubclassWindow);
  uintptr_t result=scaleOriginalCreate(o,options,show,style,exstyle);scaleAttachMain(o);return result;
 }
 static uintptr_t scaleDialogCreateProbe(void*o,void*cfg){
@@ -219,21 +233,21 @@ static uintptr_t scaleDialogCreateProbe(void*o,void*cfg){
   return result;
  }
  unsigned char options[0x48];memcpy(options,cfg,sizeof(options));options[8]=1;options[10]=0;options[11]=0;
+ scaleTextDialogCreateBounds(options,scaleSubclassWindow);
  return scaleOriginalDialogCreate(o,options);
 }
-static void scaleResizeWindows(float previous,int previousText,bool preferencesOnly){
+static void scaleResizeWindows(float previous,int previousText,bool textDialogsOnly){
  scaleBatchResize=true;
  unsigned count=scaleSeen;
  for(unsigned i=0;i<count;i++){
   if(!scaleObjectLive(i))continue;
   void*object=scaleObjects[i];HWND window=scaleHandles[i];
   if(object==scaleSplashObject)continue;
-  bool preferences=scaleIsPreferences(window);
-  if(preferencesOnly&&!preferences)continue;
+  if(textDialogsOnly&&!scaleDialogKind(window))continue;
   DPI_AWARENESS_CONTEXT context=SetThreadDpiAwarenessContext(GetWindowDpiAwarenessContext(window));
   float natural=(float)scaleOriginalWindowDpi(window)/96.0f;
-  float oldRatio=scalePreferenceRatio(window,previous>0?previous:natural,previousText);
-  float ratio=scalePreferenceRatio(window,scaleOverride>0?scaleOverride:natural,scaleCommittedTextPercent);
+  float oldRatio=scaleDialogRatio(window,previous>0?previous:natural,previousText);
+  float ratio=scaleDialogRatio(window,scaleOverride>0?scaleOverride:natural,scaleCommittedTextPercent);
   HWND top=GetAncestor(window,GA_ROOT);
   RECT client,outer,topRect;
   if(!top||!GetClientRect(window,&client)||!GetWindowRect(window,&outer)||!GetWindowRect(top,&topRect)){
@@ -295,7 +309,7 @@ static intptr_t scaleMessageProbe(void*o,unsigned msg,uintptr_t wp,intptr_t lp){
   scaleQueueFullscreenUpdate(scaleSubclassWindow);
   return 1;
  }
- if(msg==WM_DPICHANGED&&!scaleSplashDepth&&!scaleIsSplashObject(o)&&scaleOverride>0){unsigned dpi=(unsigned)(scalePreferenceRatio(*(HWND*)((char*)o+0x18),scaleOverride,scaleCommittedTextPercent)*96+0.5f);wp=MAKELONG(dpi,dpi);}
+ if(msg==WM_DPICHANGED&&!scaleSplashDepth&&!scaleIsSplashObject(o)&&scaleOverride>0){unsigned dpi=(unsigned)(scaleDialogRatio(*(HWND*)((char*)o+0x18),scaleOverride,scaleCommittedTextPercent)*96+0.5f);wp=MAKELONG(dpi,dpi);}
  return scaleOriginalMessage(o,msg,wp,lp);
 }
 static intptr_t scaleMainMessageProbe(void*o,unsigned msg,uintptr_t wp,intptr_t lp){

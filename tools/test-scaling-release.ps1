@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
  [Parameter(Mandatory=$true)][string]$OriginalExe,
- [Parameter(Mandatory=$true)][string]$CombinedExe
+ [Parameter(Mandatory=$true)][string]$CombinedExe,
+ [string]$PreviousPatcher
 )
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot
@@ -28,6 +29,25 @@ if($dedicated::Hash($exe) -ne $dedicated::Payload.PatchedHash -or
 }
 if($combined::Status($fixture).Supported){throw 'Combined patcher accepted a dedicated installation'}
 'PASS: dedicated install uses its own loader and DLL, without combined configuration.'
+if($PreviousPatcher){
+ $previousPath=(Resolve-Path -LiteralPath $PreviousPatcher).Path
+ if((Get-FileHash -LiteralPath $previousPath).Hash -ne '046c60900f88475f97dd7ae6a06078bb1281fdcc825eb38b9f83d5c54dbf91d8'){
+  throw 'Supply the published Windows Scaling Fix v1.0.0 installer.'
+ }
+ $previous=[Reflection.Assembly]::LoadFile($previousPath)
+ $source=$previous.GetManifestResourceStream('extension')
+ $destination=[IO.File]::Create($dll)
+ try{$source.CopyTo($destination)}finally{$destination.Dispose();$source.Dispose()}
+ if(-not $dedicated::Status($fixture).UpdateAvailable){throw 'Previous dedicated release was not detected.'}
+ $dedicated::Apply($fixture) | Out-Null
+ if($dedicated::Hash($dll) -ne $dedicated::Payload.DllHash -or
+    $dedicated::Hash($exe) -ne $dedicated::Payload.PatchedHash -or
+    $dedicated::Hash($backup) -ne $original -or
+    $dedicated::Status($fixture).UpdateAvailable){
+  throw 'Dedicated update failed to replace the DLL or preserve the executable and backup.'
+ }
+ 'PASS: dedicated v1.0.0 upgrade replaces the DLL and preserves the executable and backup.'
+}
 $dedicated::Remove($fixture) | Out-Null
 if($dedicated::Hash($exe) -ne $original -or (Test-Path -LiteralPath $dll)){
  throw 'Scaling removal failed to restore original bytes'

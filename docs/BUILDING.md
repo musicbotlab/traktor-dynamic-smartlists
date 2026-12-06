@@ -82,6 +82,9 @@ The previous patcher is read as a resource container and never launched. Its exa
 
 - `src/TraktorDynamicPatcher.cs`: Windows patcher UI, executable delta application and reversal, file verification, and file-operation tests.
 - `src/TraktorNativeTokens.c`: startup hooks, live context capture, editor models, query resolution and UI-thread Smart List refresh.
+- `src/offline_locker.inc`: read-only Locker snapshots and collection query filtering.
+- `src/smartlist_locker.inc`: native Locker field registration, Yes / No values and saved-rule support.
+- `src/ui_scaling.inc`: shared window, Preferences and dialog scaling for both editions.
 - `src/smartlist_master_models.inc`: native typed models with backwards-compatible dynamic values.
 - `src/smartlist_master_ui.inc`: native Master checkboxes and value-field layout.
 - `src/smartlist_master_controls.h`: serialized native checkbox, blank value and Original / Current dropdown controls.
