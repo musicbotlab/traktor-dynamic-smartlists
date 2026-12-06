@@ -15,7 +15,6 @@ static const char *paramNames[]={"artist_name","name","bpm","key_name","mix_name
 static const int advancedAttrs[]={2,18,4,20,14,10,13};
 static const char *keyNames[]={"C Major","Db Major","D Major","Eb Major","E Major","F Major","Gb Major","G Major","Ab Major","A Major","Bb Major","B Major","C Minor","Db Minor","D Minor","Eb Minor","E Minor","F Minor","Gb Minor","G Minor","Ab Minor","A Minor","Bb Minor","B Minor"};
 static const int wheel[]={1,8,3,10,5,12,7,2,9,4,11,6,10,5,12,7,2,9,4,11,6,1,8,3};
-static Str view(const char*s){return strview(s);}
 static void advancedLog(const char*s){OutputDebugStringA(s);}
 static bool sameText(const Str*s,const char*text){size_t n=strlen(text);return s&&s->len==n&&!memcmp(chars(s),text,n);}
 static void destroyString(Str*s){Var owned={0};memcpy(owned.data,s,32);owned.tag=3;((void(*)(Var*))(base+0x82e960))(&owned);memcpy(s,owned.data,32);}
@@ -135,10 +134,8 @@ static unsigned char advancedEvent(void*self,int kind,int controlId,void*payload
  if(kind==0x15bc&&controlId==0x186a1&&b==menuBrowser&&payload){int index=*(int*)((char*)payload+0x10);void**begin=*(void***)((char*)b+0x420);void**end=*(void***)((char*)b+0x428);if(index>=0&&index<end-begin&&*(int*)((char*)begin[index]+0x60)==ADVANCED_COMMAND){if(!dialogTimer){pendingBrowser=b;dialogTimer=SetTimer(0,0,1,openDialogLater);}return 1;}}
  void*previous=buildingBrowser;if(kind==9&&controlId==0x186a1&&advancedBrowser(b))buildingBrowser=b;unsigned char result=originalEvent(self,kind,controlId,payload);buildingBrowser=previous;return result;
 }
-static uintptr_t(*originalMenuShow)(void*,uintptr_t,void*,unsigned char,unsigned char);
-static uintptr_t advancedMenuShow(void*menu,uintptr_t position,void*owner,unsigned char first,unsigned char last){
+static void decorateAdvancedSearchMenu(void*menu){
  if(buildingBrowser&&menu==(char*)buildingBrowser+0x2c8){((void(*)(void*,int,const char*,void*))(base+0x1e19420))(menu,0,"Advanced",0);void**rows=*(void***)((char*)menu+0x158);if(rows&&rows[0]){*(int64_t*)((char*)rows[0]+0x60)=ADVANCED_COMMAND;*((unsigned char*)rows[0]+0x6c)=0;}menuBrowser=buildingBrowser;}
- return originalMenuShow(menu,position,owner,first,last);
 }
 static void*(*requestCtor)(void*,const char*);
 static void*(*addData)(void*,char*,int,char*,int);
@@ -155,13 +152,14 @@ static bool installAdvancedSearch(void){
  InitializeCriticalSection(&filtersLock);HMODULE sdk=GetModuleHandleW(L"libbeatport.dll");if(!sdk)return false;
  requestCtor=(void*)GetProcAddress(sdk,"??0request@beatport@@QEAA@PEBD@Z");addData=(void*)GetProcAddress(sdk,"?addData@request@beatport@@QEAAPEAUhttpData@2@PEADW4dataMode@2@01@Z");if(!requestCtor||!addData)return false;
  struct {uintptr_t rva;const unsigned char*sig;int len;} sites[]={
-  {RVA_builder,sig_builder,LEN_builder},{RVA_search,sig_search,LEN_search},{RVA_display,sig_display,LEN_display},{RVA_event,sig_event,LEN_event},{RVA_menushow,sig_menushow,LEN_menushow},{RVA_formatter,sig_formatter,LEN_formatter},{RVA_parser,sig_parser,LEN_parser},{RVA_searchformctor,sig_searchformctor,LEN_searchformctor},{RVA_contextbuilder,sig_contextbuilder,LEN_contextbuilder}};
- for(int i=0;i<9;i++)if(memcmp((void*)(base+sites[i].rva),sites[i].sig,sites[i].len))return false;
- if(*(uintptr_t*)(base+ADVANCED_SEARCH_FORM_VT)!=base+0xa4eef0)return false;
+  {RVA_builder,sig_builder,LEN_builder},{RVA_search,sig_search,LEN_search},{RVA_display,sig_display,LEN_display},{RVA_event,sig_event,LEN_event},{RVA_formatter,sig_formatter,LEN_formatter},{RVA_parser,sig_parser,LEN_parser},{RVA_searchformctor,sig_searchformctor,LEN_searchformctor},{RVA_contextbuilder,sig_contextbuilder,LEN_contextbuilder}};
+ for(size_t i=0;i<sizeof(sites)/sizeof(sites[0]);i++)if(memcmp((void*)(base+sites[i].rva),sites[i].sig,sites[i].len))return false;
+ if(*(uintptr_t*)(base+ADVANCED_SEARCH_FORM_VT)!=base+0xa4eef0||!installMenuShowHook())return false;
+ menuShowDecorator=decorateAdvancedSearchMenu;
  originalSearchFormDtor=vtableReplace(base+ADVANCED_SEARCH_FORM_VT,searchFormDtor);originalSearchFormCtor=hook(RVA_searchformctor,LEN_searchformctor,searchFormCtor);originalContextBuilder=hook(RVA_contextbuilder,LEN_contextbuilder,advancedContextBuilder);
  originalAdvancedParser=hook(RVA_parser,LEN_parser,advancedParser);
  originalBuilder=hook(RVA_builder,LEN_builder,buildAdvanced);originalSearch=hook(RVA_search,LEN_search,searchAdvanced);originalDisplay=hook(RVA_display,LEN_display,displayAdvanced);
- originalEvent=hook(RVA_event,LEN_event,advancedEvent);originalMenuShow=hook(RVA_menushow,LEN_menushow,advancedMenuShow);originalFormatter=hook(RVA_formatter,LEN_formatter,advancedFormatter);
+ originalEvent=hook(RVA_event,LEN_event,advancedEvent);originalFormatter=hook(RVA_formatter,LEN_formatter,advancedFormatter);
  return originalSearchFormDtor&&originalSearchFormCtor&&originalContextBuilder&&originalAdvancedParser&&originalBuilder&&originalSearch&&originalDisplay&&originalEvent&&originalMenuShow&&originalFormatter;
 }
 #undef filters

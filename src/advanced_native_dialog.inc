@@ -1,22 +1,12 @@
 #include "advanced_native_form.h"
 #include <stdlib.h>
 #include <math.h>
-typedef struct {void**vt;int unused,status;const unsigned char*bytes;size_t len,pos;} FormInput;
-static intptr_t formRead(FormInput*i,void*out,size_t n){size_t remain=i->len-i->pos;if(n>remain){n=remain;i->status=3;}memcpy(out,i->bytes+i->pos,n);i->pos+=n;return n;}
-static intptr_t formNop(void*a,...){return 0;}
 static void*nativeDialogObject,*nativeFormObject;static bool advancedDialogOpen;
 static void*nglControl(int id){if(!nativeFormObject)return 0;return ((void*(*)(void*,int))(base+0x1e0fea0))(nativeFormObject,id);}
 static void nglText(int id,const char*text,bool edit){void*c=nglControl(id);if(!c)return;Str s=view(text);((void(*)(void*,Str*))(base+(edit?0x1e04e40:0x1e04d40)))(c,&s);}
 static void nglEnable(int id,bool enabled){void*c=nglControl(id);if(c){*((unsigned char*)c+0x55e)=!enabled;*((unsigned char*)c+0x55f)=1;((void(*)(void*,bool))(*(uintptr_t**)c)[11])(c,enabled);}}
 static void nglCheck(int id,bool checked){void*c=nglControl(id);if(c)((void(*)(void*,int))(base+0x1e02ea0))(c,checked?1:0);}
 static void nglRead(int id,char*out,size_t n){void*c=nglControl(id);const Str*s=c?((const Str*(*)(void*))(base+0x1deaa10))(c):0;if(!s||s->len>=n){*out=0;return;}memcpy(out,chars(s),s->len);out[s->len]=0;size_t len=strlen(out);while(len&&((unsigned char)out[len-1]<=32))out[--len]=0;char*first=out;while(*first&&((unsigned char)*first<=32))first++;if(first!=out)memmove(out,first,strlen(first)+1);}
-static void nglVisibleRect(void*c,bool visible,int*rect){
- if(!c)return;int empty[4]={0};int*target=visible?rect:empty;
- // Remove the old drawing before moving; never expose a zero-sized control.
- if(!visible)controlBool(c,12,false);
- if(memcmp((char*)c+0x48,target,16))controlRect(c,target);
- if(visible)controlBool(c,12,true);
-}
 static void nglRepaintForm(void){
  if(!nativeFormObject)return;
  // Form::invalidate takes a rectangle, unlike Control::invalidate(bool).

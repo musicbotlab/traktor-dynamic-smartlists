@@ -8,12 +8,13 @@ An unofficial community extension for **Traktor Pro 4.5.1 build 21 · Windows x6
 
 ![Dynamic Smart Lists and Advanced Search: follow the master track or search Collection and Beatport, with either feature installed separately or together](docs/images/feature-overview.png)
 
-**Two features. Install either one separately, or both together.**
+The combined installer lets you choose any of the following features.
 
 | Feature | What it does |
 | --- | --- |
 | **Dynamic Smart Lists** | Recommendation lists that automatically follow the master track, using Traktor's native matching operators. |
 | **Advanced Search** | Combine search fields for Track Collection or Beatport, with optional values from the master track. |
+| **Interface Scaling** | Adjust Traktor window size, menu text and Playlist Favorites independently of Windows display scaling. |
 
 This is a **lightweight patch to your existing Traktor executable**, with a small extension DLL beside it. It is not a replacement Traktor installation. **The patcher does not open, edit, migrate or replace your track collection, music files, playlists or existing Smart Lists.** Your normal profile, settings, root folder and shortcuts are used. Lists you create or edit inside Traktor are saved by Traktor as usual.
 
@@ -21,17 +22,22 @@ Please still **back up your collection and settings before installing**. The ori
 
 ## Download
 
-**[Download TraktorDynamicPatcher.exe](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/download/v0.4.5/TraktorDynamicPatcher.exe)** · [Release notes and checksum](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/tag/v0.4.5)
+| Edition | Download | Guide |
+| --- | --- | --- |
+| **Windows Scaling Fix** | [v1.0.0](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/tag/windows-scaling-v1.0.0) | [Scaling setup and removal](docs/WINDOWS-SCALING-FIX.md) |
+| **Traktor Extensions (combined)** | [v0.5.1](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/tag/v0.5.1) | [Install and activate](#install-and-activate) |
 
-You only need this single EXE (about 300 KB). Its extension DLL is embedded. Source archives and build files are for developers. Other Traktor builds and macOS are unsupported.
+Each download is a self-contained Windows installer for **Traktor Pro 4.5.1 build 21, x64**. Use the combined installer if you want scaling alongside Dynamic Smart Lists or Advanced Search. The editions use different loaders. Remove one with its own installer before switching to the other. The previous [v0.4.5 release](https://github.com/musicbotlab/traktor-dynamic-smartlists/releases/tag/v0.4.5) is also available.
 
 ## Install and activate
+
+These steps are for the combined installer. For scaling alone, follow the [Windows Scaling Fix guide](docs/WINDOWS-SCALING-FIX.md).
 
 1. Close Traktor in every Windows session.
 2. Right-click the downloaded EXE and choose **Run as administrator**.
 3. Select the installation folder, normally `C:\Program Files\Native Instruments\Traktor Pro 4`.
 4. Click **Check installation**.
-5. Choose **Dynamic Smart Lists**, **Advanced Search (Collection / Beatport)**, or both.
+5. Select the features you want. Enable **Interface Scaling** if you want the scaling controls described in the [scaling guide](docs/WINDOWS-SCALING-FIX.md).
 6. Click **Apply patch**. For an earlier recognised patch, click **Update patch** instead.
 7. Start Traktor using your usual shortcut.
 

@@ -23,9 +23,40 @@ If Zig or Python is not on PATH:
 .\build.ps1 -Zig 'C:\Tools\zig\zig.exe' -Python 'C:\Tools\Python\python.exe'
 ```
 
-The standalone result is `build\TraktorDynamicPatcher.exe`. Its DLL and patch data are embedded. Nothing else in the build folder is needed for distribution.
+The combined build produces `build\TraktorDynamicPatcher.exe`, which manages
+all three features. It also builds the compatibility installer
+`build\TraktorInterfaceScalingPatcher.exe`, which manages the scaling selection
+in an existing combined installation. The Windows Scaling Fix below is a
+separate release with its own DLL and loader.
 
 The executable delta is in `resources`. Building the patcher does not require, read or distribute a complete Native Instruments executable. The payload's DLL hash is regenerated for each native build.
+
+## Build the separate Windows Scaling Fix
+
+```powershell
+.\build.ps1 -WindowsScalingFix
+```
+
+This produces `build\TraktorWindowsScalingFix.exe`. It embeds
+`TraktorWinUiScaling.dll` and a separate loader delta. The DLL builds from
+`src/TraktorWinUiScaling.c` and the shared window and form helpers. It has no
+Smart List or Advanced Search modules. It does not use `TraktorExtensions.ini`.
+
+The normal build uses the checked-in delta. To regenerate that delta, pass
+the upstream combined template, the original Traktor executable, and the
+scaling template path to `tools/create_scaling_payload.py`. Run
+`tools/test-scaling-release.ps1` with copies of the exact original and combined
+executables to check installation, restore, and conflict handling.
+
+## Keep the releases in sync
+
+Both editions compile the same scaling and native window helpers. Make scaling
+changes in those shared files, then build both editions from the same commit.
+Run the combined installer tests and the dedicated scaling release test before
+uploading their installers to the corresponding GitHub releases. Use a
+`vX.Y.Z` tag for the combined release and a `windows-scaling-vX.Y.Z` tag for the
+dedicated release. Changes exclusive to Smart Lists or Advanced Search can ship
+in a combined release by themselves.
 
 ## Test Apply and Remove
 

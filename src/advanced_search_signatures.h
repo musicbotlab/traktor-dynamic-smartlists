@@ -10,9 +10,6 @@ static const unsigned char sig_display[]={72,137,92,36,8,87,72,131,236,32};
 static const unsigned char sig_event[]={72,137,92,36,16,85,86,87};
 #define RVA_event 0xa7be80
 #define LEN_event 8
-static const unsigned char sig_menushow[]={72,137,84,36,16,85,83,86};
-#define RVA_menushow 0x1e16550
-#define LEN_menushow 8
 static const unsigned char sig_formatter[]={72,137,92,36,32,85,86,87};
 #define RVA_formatter 0xcff6f0
 #define LEN_formatter 8

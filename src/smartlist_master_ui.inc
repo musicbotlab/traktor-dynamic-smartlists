@@ -12,8 +12,6 @@ static void (*originalRowLayout)(void*);
 static bool (*originalRowLoad)(void*,void*);
 static MasterRow *masterRow(void *row,bool create){MasterRow*freeSlot=0;for(int i=0;i<128;i++){if(masterRows[i].row==row)return masterRows+i;if(!masterRows[i].row&&!freeSlot)freeSlot=masterRows+i;}if(create&&freeSlot){freeSlot->row=row;return freeSlot;}return 0;}
 static void *rowControl(void *row,int id){return ((void*(*)(void*,int))(base+0x1e0fea0))(row,id);}
-static void controlBool(void*c,int slot,bool b){if(c)((void(*)(void*,bool))(*(uintptr_t**)c)[slot])(c,b);}
-static void controlRect(void*c,int *r){if(c)((void(*)(void*,int*))(*(uintptr_t**)c)[8])(c,r);}
 static int rowAttribute(void *row){
  uintptr_t vm=ptr((uintptr_t)row+0x298);if(!vm)return 0;
  void *property=(void*)(vm+0x10);void*selected=((void*(*)(void*))(*(uintptr_t**)property)[3])(property);

@@ -1,19 +1,9 @@
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <string.h>
-#include <stdbool.h>
-#include <math.h>
-
-typedef struct { union {char small[16];char *ptr;};size_t len,cap; } Str;
+#include "native_runtime.inc"
 typedef struct { unsigned char data[32];signed char tag;unsigned char pad[7]; } Var;
 typedef struct Expr {int attr,op;Var value;struct Expr *next;int join;unsigned char rest[4];bool hasNext;unsigned char padding[7];} Expr;
 typedef bool (*Parse)(Str*,Expr*,void*,void*,Str*);
 typedef bool (*ValueParse)(Var*,int,Str*);
 typedef void (*Query)(void*,Expr*,void*);
-static uintptr_t base;
-static HMODULE module;
 static char logPath[MAX_PATH];
 static ValueParse originalValue;
 static Query originalQuery,originalKeys;
@@ -23,8 +13,6 @@ static int bpmAttr,genreAttr;
 static HANDLE logFile;
 static int failures;
 static void logline(const char *s) {DWORD n;WriteFile(logFile,s,(DWORD)strlen(s),&n,0);WriteFile(logFile,"\r\n",2,&n,0);FlushFileBuffers(logFile);}
-static Str strview(const char *s) {Str v={0};v.len=strlen(s);if(v.len<=15){memcpy(v.small,s,v.len+1);v.cap=15;}else{v.ptr=(char*)s;v.cap=v.len;}return v;}
-static const char *chars(const Str*s) {return s->cap>15?s->ptr:s->small;}
 static void initExpr(Expr*e) {memset(e,0,sizeof(*e));e->attr=1;e->op=7;((Str*)&e->value)->cap=15;e->value.tag=3;}
 static void destroyExpr(Expr*e) {((void(*)(Expr*))(base+0x8299f0))(e);}
 static bool parse(const char*s,Expr*e) {Str t=strview(s);initExpr(e);return ((Parse)(base+0xd003a0))(&t,e,0,0,0);}
@@ -43,17 +31,6 @@ static int token(const Str *s) {const char *p=chars(s);if(s->len<5||s->len>13)re
 static bool valueHook(Var*out,int attr,Str*s) {int t=token(s);if(!t){if((attr==bpmAttr||attr==20)&&s->len&&chars(s)[0]=='[')return false;return originalValue(out,attr,s);}
  if(!((attr==bpmAttr&&(t==1||t==4))||(attr==20&&(t==2||t==5))||(masterFieldToken(attr)==t&&t!=1&&t!=2)))return false;
  ((void(*)(Var*,Str*))(base+0xca26f0))(out,s);return true;}
-static void absoluteJump(unsigned char *at,void *to) {at[0]=0xff;at[1]=0x25;memset(at+2,0,4);memcpy(at+6,&to,8);}
-static void* hook(uintptr_t rva,int length,void*fn) {
- unsigned char *at=(unsigned char*)(base+rva),*block=0;
- for(uintptr_t distance=0x10000;distance<0x70000000;distance+=0x10000) {block=VirtualAlloc((void*)((base+distance)&~0xffffull),4096,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);if(block)break;}
- if(!block)return 0;
- if(at[0]==0xe9){int32_t oldDelta;memcpy(&oldDelta,at+1,4);absoluteJump(block,at+5+oldDelta);}else{memcpy(block,at,length);absoluteJump(block+length,at+length);}absoluteJump(block+64,fn);
- DWORD old;VirtualProtect(block,4096,PAGE_EXECUTE_READ,&old);FlushInstructionCache(GetCurrentProcess(),block,4096);
- unsigned char replacement[8]={0xe9,0,0,0,0,0x90,0x90,0x90};int32_t delta=(int32_t)((block+64)-(at+5));memcpy(replacement+1,&delta,4);
- if(!VirtualProtect(at,8,PAGE_EXECUTE_READWRITE,&old))return 0;
- InterlockedExchange64((volatile LONG64*)at,*(LONG64*)replacement);DWORD tmp;VirtualProtect(at,8,old,&tmp);FlushInstructionCache(GetCurrentProcess(),at,8);return block;
-}
 static void dump(Expr*e) {char line[300];for(int i=0;e&&i<20;i++,e=e->hasNext?e->next:0){snprintf(line,sizeof(line),"node attr=%d op=%d tag=%d next=%d join=%d",e->attr,e->op,e->value.tag,e->hasNext,e->join);logline(line);if(e->value.tag==3){snprintf(line,sizeof(line),"value=%.*s",(int)((Str*)&e->value)->len,chars((Str*)&e->value));logline(line);}}}
 __declspec(dllexport) DWORD WINAPI RunTests(void*unused) {
  char path[MAX_PATH];GetModuleFileNameA(module,path,MAX_PATH);char *slash=strrchr(path,'\\');if(slash)slash[1]=0;snprintf(logPath,sizeof(logPath),"%snative-tests.txt",path);
@@ -71,9 +48,6 @@ __declspec(dllexport) DWORD WINAPI RunTests(void*unused) {
 typedef struct {bool valid;int track,source,key,currentKey;float bpm,currentBpm;char genre[4097];char text[EXTRA_MASTER_FIELDS][4097];} Context;
 static uintptr_t bindings[4][5+EXTRA_MASTER_FIELDS],sourceBinding,clockBinding;
 static int bindingCount=-1;
-static bool readmem(uintptr_t at,void*out,size_t size){SIZE_T got=0;return ReadProcessMemory(GetCurrentProcess(),(void*)at,out,size,&got)&&got==size;}
-static uintptr_t ptr(uintptr_t at){uintptr_t v=0;readmem(at,&v,8);return v;}
-static int integer(uintptr_t at){int v=0;readmem(at,&v,4);return v;}
 static void findBindings(void){unsigned char *vars=(void*)(base+0x227bf000);int count=*(int*)(vars+32);if(count<0||count>8192||count==bindingCount)return;bindingCount=count;
  const char *fields[]={"track.content.entry_key","content.bpm","content.key_index","track.key.final_id","content.genre"};
  for(int i=0;i<count;i++){unsigned char*row=vars+4096+i*256;if(*(int*)(row+20)!=1)continue;const char*name=(char*)row+24;
@@ -152,9 +126,9 @@ static void stringSet(void*obj,Var*v){if(v->tag==3){stringSetter(obj,v);return;}
  if(v->tag==2){float f;memcpy(&f,v->data,4);snprintf(value,sizeof(value),"%.9g",f);}
  else if(v->tag==5){int key;memcpy(&key,v->data,4);int wheel[]={0,7,2,9,4,11,6,1,8,3,10,5,9,4,11,6,1,8,3,10,5,0,7,2};if(key<0||key>23)value[0]=0;else snprintf(value,sizeof(value),"%d%c",wheel[key]+1,key<12?'d':'m');}
  else return;Var text={0};Str s=strview(value);memcpy(&text,&s,32);text.tag=3;stringSetter(obj,&text);}
-static void* vtableReplace(uintptr_t at,void*fn){DWORD old,tmp;void*previous=*(void**)at;if(!VirtualProtect((void*)at,8,PAGE_READWRITE,&old))return 0;InterlockedExchangePointer((void*volatile*)at,fn);VirtualProtect((void*)at,8,old,&tmp);return previous;}
 #include "smartlist_master_models.inc"
 #include "smartlist_master_ui.inc"
+#include "native_menu_show.inc"
 #include "advanced_search.inc"
 __declspec(dllexport) DWORD WINAPI EnableStage2(void*unused){
  logFile=CreateFileA(logPath,FILE_APPEND_DATA,FILE_SHARE_READ,0,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
@@ -202,7 +176,8 @@ __declspec(dllexport) DWORD WINAPI ModelTests(void*unused){base=(uintptr_t)GetMo
   ((void(*)(Var*))(base+0x82e960))(&readback);((void(*)(void*,int))vt[0])(model,1);
  }CloseHandle(logFile);return failed?1:0;}
 __declspec(dllexport) DWORD WINAPI EnableRefresh(void*unused){base=(uintptr_t)GetModuleHandleW(0);bpmAttr=4;genreAttr=10;findBindings();originalRefresh=hook(0x8558f0,8,refreshHook);return originalRefresh?0:1;}
-static int extensionFeatures(void){char path[MAX_PATH];GetModuleFileNameA(module,path,MAX_PATH);char*slash=strrchr(path,'\\');if(!slash)return 1;strcpy(slash+1,"TraktorExtensions.ini");int mask=GetPrivateProfileIntA("Features","SmartLists",1,path)?1:0;mask|=GetPrivateProfileIntA("Features","AdvancedSearch",0,path)?2:0;return mask;}
+#include "ui_scaling.inc"
+static int extensionFeatures(void){char path[MAX_PATH];GetModuleFileNameA(module,path,MAX_PATH);char*slash=strrchr(path,'\\');if(!slash)return 1;strcpy(slash+1,"TraktorExtensions.ini");int mask=GetPrivateProfileIntA("Features","SmartLists",1,path)?1:0;mask|=GetPrivateProfileIntA("Features","AdvancedSearch",0,path)?2:0;mask|=GetPrivateProfileIntA("Features","UiScaling",0,path)?4:0;return mask;}
 __declspec(dllexport) DWORD WINAPI Install(void*unused){
  base=(uintptr_t)GetModuleHandleW(0);if(memcmp((void*)(base+0x227bf000),"TDYNPROBE1",10))return 1;bpmAttr=4;genreAttr=10;
  int features=extensionFeatures();originalValue=(ValueParse)(base+0xd021b0);
@@ -214,7 +189,7 @@ __declspec(dllexport) DWORD WINAPI Install(void*unused){
   if(!installMasterModels()||!installMasterRows())return 4;
   originalRefresh=hook(0x8558f0,8,refreshHook);if(!originalRefresh)return 5;
  }
- if((features&2)&&!installAdvancedSearch())return 6;return 0;
+ if((features&2)&&!installAdvancedSearch())return 6;if((features&4)&&!installScaleProbe())return 8;return 0;
 }
 #ifdef GENRE_OWNERSHIP_TESTS
 #include "../tools/native_genre_ownership.inc"
