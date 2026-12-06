@@ -19,7 +19,7 @@ If you switch editions, remove your current patch with its own installer before 
 
 ## Set your scale
 
-Open **Preferences → Global Settings**. The controls appear below **Switch to Fullscreen on Startup**.
+Open **Preferences â†’ Global Settings**. The controls appear below **Switch to Fullscreen on Startup**.
 
 - **Window scaling** controls the whole interface. Choose **Follow Windows**, a preset from **100% to 300%**, or **Custom**. For example, leave Windows at 200% and set Traktor to 150%. To set a custom value, enter a whole percentage and click **Apply**.
 - **Menu text size** adjusts text relative to Window scaling. **100%** is the native text size at the selected window scale. The slider runs from **50% to 300%** in **5%** steps. Preferences and the Smart List editor fit to the available display space. In the combined edition, the Track Collection and Beatport Advanced Search dialogs scale too. Some long labels can still truncate at larger sizes.
@@ -28,7 +28,7 @@ Both settings apply while Traktor is open. The track-list font is controlled sep
 
 ## Change the Playlist Favorites grid
 
-In **Preferences → Browser Details**, use the dropdown beside **Show Playlist Favorites**. Choose **6 × 2** (default), **5 × 2**, **4 × 2**, or **4 × 3**. Compact layouts keep the hidden assignments for when you switch back. Favorites rows grow with Menu text size.
+In **Preferences â†’ Browser Details**, use the dropdown beside **Show Playlist Favorites**. Choose **6 Ã— 2** (default), **5 Ã— 2**, **4 Ã— 2**, or **4 Ã— 3**. Compact layouts keep the hidden assignments for when you switch back. Favorites rows grow with Menu text size.
 
 ## Remove or reset
 

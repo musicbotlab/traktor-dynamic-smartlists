@@ -72,7 +72,7 @@ static void scaleMenuPaint(void*menu,void*graphics){
 static void(*scaleOriginalFormPaint)(void*,void*,void*,unsigned);
 static bool scaleTextForm(void*form){return (uintptr_t)form>0xffff&&*(uintptr_t*)form==base+0x31fd828;}
 static const struct { int columns, rows; const char*name; } scaleFavoritesGrids[]={
- {6,2,"6 Ã— 2"}, {5,2,"5 Ã— 2"}, {4,2,"4 Ã— 2"}, {4,3,"4 Ã— 3"}
+ {6,2,"6 x 2"}, {5,2,"5 x 2"}, {4,2,"4 x 2"}, {4,3,"4 x 3"}
 };
 enum { scaleFavoritesGridCount=sizeof(scaleFavoritesGrids)/sizeof(scaleFavoritesGrids[0]) };
 static unsigned scaleFavoritesGrid;
@@ -86,7 +86,7 @@ static void scaleFavoritesLayout(void*form){
  scaleOriginalFavoritesLayout(form);
  if(!scaleFavoritesGrid)return;
 
- // Keep the first two rows in their existing column order. In the 4 Ã— 3
+ // Keep the first two rows in their existing column order. In the 4 x 3
  // layout, the two displaced columns move into the third row.
  static const unsigned tables[]={0x31fc330,0x31fc360,0x31fc390};
  void*(*get)(void*,int)=(void*)(base+0x1e0fea0);
